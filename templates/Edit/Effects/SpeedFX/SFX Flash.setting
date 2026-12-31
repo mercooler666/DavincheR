@@ -1,0 +1,28 @@
+{
+	Tools = ordered() {
+		SFXFlash = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Fx", Source = "Input", },
+				Input1 = InstanceInput { SourceOp = "Fx", Source = "Amount", Name = "Brightness", Default = 3, MinScale = 0, MaxScale = 6, },
+				Input2 = InstanceInput { SourceOp = "Fx", Source = "Length", Name = "Length, frames", Default = 24, MinScale = 2, MaxScale = 180, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Fx", Source = "Output", },
+			},
+			Tools = ordered() {
+				Fx = BrightnessContrast {
+					Inputs = {
+						Amount = Input { Value = 3, },
+						Length = Input { Value = 24, },
+						Gain = Input { Expression = "1 + Fx.Amount * exp(-(time - comp.RenderStart) * 4 / Fx.Length)", },
+					},
+					UserControls = ordered() {
+						Amount = { LINKS_Name = "Brightness", LINKID_DataType = "Number", INPID_InputControl = "SliderControl", INP_Default = 3, INP_MinScale = 0, INP_MaxScale = 6, },
+						Length = { LINKS_Name = "Length, frames", LINKID_DataType = "Number", INPID_InputControl = "SliderControl", INP_Default = 24, INP_MinScale = 2, INP_MaxScale = 180, },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXFlash",
+}

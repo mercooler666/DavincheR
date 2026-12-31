@@ -1,0 +1,31 @@
+{
+	Tools = ordered() {
+		SFXShake = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Move", Source = "Input", },
+				Input1 = InstanceInput { SourceOp = "Move", Source = "OverallStrength", Name = "Strength", Default = 1, MinScale = 0, MaxScale = 2, },
+				Input2 = InstanceInput { SourceOp = "Move", Source = "XDeviation", Name = "Horizontal", Default = 0.06, MinScale = 0, MaxScale = 0.3, },
+				Input3 = InstanceInput { SourceOp = "Move", Source = "YDeviation", Name = "Vertical", Default = 0.06, MinScale = 0, MaxScale = 0.3, },
+				Input4 = InstanceInput { SourceOp = "Move", Source = "RotationDeviation", Name = "Rotation", Default = 0.03, MinScale = 0, MaxScale = 0.3, },
+				Input5 = InstanceInput { SourceOp = "Move", Source = "Speed", Name = "Speed", Default = 0.8, MinScale = 0, MaxScale = 2, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Move", Source = "Output", },
+			},
+			Tools = ordered() {
+				Move = CameraShake {
+					Inputs = {
+						OverallStrength = Input { Value = 1, },
+						XDeviation = Input { Value = 0.06, },
+						YDeviation = Input { Value = 0.06, },
+						RotationDeviation = Input { Value = 0.03, },
+						Speed = Input { Value = 0.8, },
+						Randomness = Input { Value = 0.9, },
+						Edges = Input { Value = 3, },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXShake",
+}

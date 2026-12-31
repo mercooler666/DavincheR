@@ -1,0 +1,138 @@
+{
+	Tools = ordered() {
+		RGBHit = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Switch", Source = "Background", },
+				MainInput2 = InstanceInput { SourceOp = "Switch", Source = "Foreground", },
+				Input1 = InstanceInput { SourceOp = "Punch", Source = "Scale", Name = "Zoom", },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Blue", Source = "Output", },
+			},
+			Tools = ordered() {
+				Cut = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Custom" }, },
+						Scale = Input { Value = 1, },
+						Offset = Input { Value = 0, },
+						Lookup = Input { SourceOp = "CutLookup", Source = "Value", },
+					},
+				},
+				CutLookup = LUTBezier {
+					KeyColorSplines = { [0] = { [0] = { 0, RH = { 0.160000, 0.000000 }, Flags = { Linear = true } }, [0.48] = { 0, LH = { 0.320000, 0.000000 }, RH = { 0.493333, 0.333333 }, Flags = { Linear = true } }, [0.52] = { 1, LH = { 0.506667, 0.666667 }, RH = { 0.680000, 1.000000 }, Flags = { Linear = true } }, [1] = { 1, LH = { 0.840000, 1.000000 }, Flags = { Linear = true } } } },
+				},
+				Switch = Dissolve {
+					Inputs = {
+						Mix = Input { SourceOp = "Cut", Source = "Value", },
+					},
+				},
+				Right = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Easing" }, },
+						EaseIn = Input { Value = FuID { "Cubic" }, },
+						Scale = Input { Value = 0.04, },
+						Offset = Input { Value = 0.5, },
+						Lookup = Input { SourceOp = "RightLookup", Source = "Value", },
+						Mirror = Input { Value = 1, },
+					},
+				},
+				RightLookup = LUTBezier {
+					KeyColorSplines = { [0] = {
+						[0] = { 0, RH = { 0.333333, 0.333333 }, Flags = { Linear = true } },
+						[1] = { 1, LH = { 0.666667, 0.666667 }, Flags = { Linear = true } }
+					} },
+				},
+				Left = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Easing" }, },
+						EaseIn = Input { Value = FuID { "Cubic" }, },
+						Scale = Input { Value = -0.04, },
+						Offset = Input { Value = 0.5, },
+						Lookup = Input { SourceOp = "LeftLookup", Source = "Value", },
+						Mirror = Input { Value = 1, },
+					},
+				},
+				LeftLookup = LUTBezier {
+					KeyColorSplines = { [0] = {
+						[0] = { 0, RH = { 0.333333, 0.333333 }, Flags = { Linear = true } },
+						[1] = { 1, LH = { 0.666667, 0.666667 }, Flags = { Linear = true } }
+					} },
+				},
+				Punch = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Easing" }, },
+						EaseIn = Input { Value = FuID { "Cubic" }, },
+						Scale = Input { Value = 0.3, },
+						Offset = Input { Value = 1, },
+						Lookup = Input { SourceOp = "PunchLookup", Source = "Value", },
+						Mirror = Input { Value = 1, },
+					},
+				},
+				PunchLookup = LUTBezier {
+					KeyColorSplines = { [0] = {
+						[0] = { 0, RH = { 0.333333, 0.333333 }, Flags = { Linear = true } },
+						[1] = { 1, LH = { 0.666667, 0.666667 }, Flags = { Linear = true } }
+					} },
+				},
+				Zoom = Transform {
+					Inputs = {
+						Size = Input { SourceOp = "Punch", Source = "Value", },
+						Edges = Input { Value = 3, },
+						Input = Input { SourceOp = "Switch", Source = "Output", },
+					},
+				},
+				ShiftRPath = XYPath {
+					Inputs = {
+						X = Input { SourceOp = "Right", Source = "Value", },
+						Y = Input { Value = 0.5, },
+					},
+				},
+				ShiftR = Transform {
+					Inputs = {
+						Center = Input { SourceOp = "ShiftRPath", Source = "Value", },
+						Edges = Input { Value = 3, },
+						Input = Input { SourceOp = "Zoom", Source = "Output", },
+					},
+				},
+				ShiftBPath = XYPath {
+					Inputs = {
+						X = Input { SourceOp = "Left", Source = "Value", },
+						Y = Input { Value = 0.5, },
+					},
+				},
+				ShiftB = Transform {
+					Inputs = {
+						Center = Input { SourceOp = "ShiftBPath", Source = "Value", },
+						Edges = Input { Value = 3, },
+						Input = Input { SourceOp = "Zoom", Source = "Output", },
+					},
+				},
+				Red = ChannelBoolean {
+					Inputs = {
+						ToRed = Input { Value = 0, },
+						ToGreen = Input { Value = 4, },
+						ToBlue = Input { Value = 4, },
+						ToAlpha = Input { Value = 4, },
+						Background = Input { SourceOp = "Zoom", Source = "Output", },
+						Foreground = Input { SourceOp = "ShiftR", Source = "Output", },
+					},
+				},
+				Blue = ChannelBoolean {
+					Inputs = {
+						ToRed = Input { Value = 4, },
+						ToGreen = Input { Value = 4, },
+						ToBlue = Input { Value = 2, },
+						ToAlpha = Input { Value = 4, },
+						Background = Input { SourceOp = "Red", Source = "Output", },
+						Foreground = Input { SourceOp = "ShiftB", Source = "Output", },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "RGBHit",
+}

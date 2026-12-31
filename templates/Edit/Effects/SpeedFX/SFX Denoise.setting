@@ -1,0 +1,27 @@
+{
+	Tools = ordered() {
+		SFXDenoise = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Fx", Source = "Source", },
+				Input1 = InstanceInput { SourceOp = "Fx", Source = "temporalLumaThresh", Name = "Temporal luma", Default = 10, MinScale = 0, MaxScale = 100, },
+				Input2 = InstanceInput { SourceOp = "Fx", Source = "temporalChromaThresh", Name = "Temporal chroma", Default = 10, MinScale = 0, MaxScale = 100, },
+				Input3 = InstanceInput { SourceOp = "Fx", Source = "spatialLumaThresh", Name = "Spatial luma", Default = 5, MinScale = 0, MaxScale = 100, },
+				Input4 = InstanceInput { SourceOp = "Fx", Source = "spatialChromaThresh", Name = "Spatial chroma", Default = 10, MinScale = 0, MaxScale = 100, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Fx", Source = "Output", },
+			},
+			Tools = ordered() {
+				Fx = ofx.com.blackmagicdesign.resolvefx.NoiseReduction {
+					Inputs = {
+						temporalLumaThresh = Input { Value = 10, },
+						temporalChromaThresh = Input { Value = 10, },
+						spatialLumaThresh = Input { Value = 5, },
+						spatialChromaThresh = Input { Value = 10, },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXDenoise",
+}

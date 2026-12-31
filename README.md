@@ -1,0 +1,42 @@
+# DavincheR
+
+Панель для **DaVinci Resolve Studio** под вертикальные эдиты: кривая скорости, монтаж под бит, метки по битам, зумы и переходы, эффекты для Inspector, цвет по референсу, DLSS 5 NR.
+
+A workflow panel for DaVinci Resolve Studio: speed curves, beat-synced editing, transitions, Inspector effects, colour matching.
+
+## Установка (Windows)
+
+Нужна **DaVinci Resolve Studio** (в бесплатной версии панели Workflow Integration не работают). Проверено на Resolve Studio 21.1.1.
+
+1. [Скачать ZIP](https://github.com/mercooler666/DavincheR/archive/refs/heads/main.zip) и распаковать.
+2. Закрыть DaVinci. В PowerShell из распакованной папки:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
+```
+
+Если пишет «отказано в доступе», запустить PowerShell от имени администратора.
+
+3. Открыть DaVinci: **Workspace → Workflow Integrations → DavincheR**.
+
+Удаление: та же команда с `-Uninstall`.
+
+**Mac:** `sudo sh install.sh`. На Mac не проверялось.
+
+## Обновление
+
+Если вышла новая версия, в шапке панели появляется кнопка **Update now**. Галочка **auto** обновляет сама при открытии панели. Потом закрыть и открыть панель; если менялись эффекты или переходы, перезапустить DaVinci.
+
+Автообновление скачивает и запускает код из этого репозитория. Если не хочется, не включайте галочку.
+
+## Что внутри
+
+- **Speed**: кривая скорости как в CapCut, плейхед и точки на графике, пресеты.
+- **Auto Edit**: нарезка под бит.
+- **Beats**: анализ по частотам и метки на таймлайне.
+- **Motion Blur, Depth**: нужны эффекты Resolve Studio; для RSMB и REZup нужны плагины RevisionFX.
+- **Color**: PowerGrade по картинке или кадру, пресет Teal and Orange.
+- **Enhancer**: DLSS 5 NR через стороннюю программу [Visual Enhancer](https://github.com/Merserk/dlss5-visual-enhancer) (ставится отдельно, нужна видеокарта NVIDIA).
+- Эффекты и переходы в библиотеке Resolve лежат в папках **SpeedFX** (старое название).
+
+Проект не связан с Blackmagic Design, NVIDIA, RevisionFX или автором Visual Enhancer.

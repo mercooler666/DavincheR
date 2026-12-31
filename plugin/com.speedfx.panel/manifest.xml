@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BlackmagicDesign>
+    <Plugin>
+        <Id>com.speedfx.panel</Id>
+        <Name>DavincheR</Name>
+        <Version>3.0</Version>
+        <Description>Speed ramps, zoom and shake edits, transitions</Description>
+        <FilePath>main.js</FilePath>
+    </Plugin>
+</BlackmagicDesign>

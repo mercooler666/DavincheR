@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DavincheR</title>
+<style>
+  :root { --bg:#080808; --line:rgba(255,255,255,.08); --text:#f5f5f5; --dim:#8b8b90; --accent:#ff6b00; --accent-soft:rgba(var(--rgb),.14); --rgb:255,107,0; --hi:#ff8c33; --lo:#e05900; --second:#ff6b00; --on-accent:#fff; --card:22,22,24; --card2:12,12,14; --stripe:none; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; padding:0 14px 14px; color:var(--text); font:13px Inter, 'Segoe UI Variable Text', 'Segoe UI', sans-serif; user-select:none;
+    background:radial-gradient(700px 320px at 50% -60px, rgba(var(--rgb),.20), transparent 70%) no-repeat, var(--bg); }
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb { background:#2a2a2e; border-radius:8px; }
+  ::-webkit-scrollbar-thumb:hover { background:rgba(var(--rgb),.55); }
+
+  header { display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 0 12px; }
+  .logo { font:900 italic 25px 'Segoe UI Variable Display', 'Segoe UI', sans-serif; letter-spacing:-1.2px; line-height:1; }
+  .logo b { background:linear-gradient(160deg,var(--hi),var(--accent) 55%,var(--lo)); -webkit-background-clip:text; color:transparent; padding-right:3px; }
+  .tabs { display:flex; gap:4px; padding:5px; border-radius:100px; background:rgba(20,20,22,.85); border:1px solid var(--line); box-shadow:0 4px 24px rgba(0,0,0,.5); }
+
+  button { background:rgba(255,255,255,.055); color:var(--text); border:1px solid rgba(255,255,255,.1); border-radius:100px; padding:7px 14px;
+    font:600 12px inherit; font-family:inherit; cursor:pointer; box-shadow:inset 0 1px 0 rgba(255,255,255,.08); transition:border-color .15s, background .15s, transform .08s, box-shadow .15s; }
+  button:hover:not(:disabled) { border-color:rgba(var(--rgb),.7); background:rgba(var(--rgb),.10); }
+  button:active:not(:disabled) { transform:scale(.97); }
+  button:disabled { opacity:.35; cursor:default; }
+  .tab { border-color:transparent; background:transparent; box-shadow:none; color:var(--dim); padding:7px 12px; white-space:nowrap; text-transform:uppercase; letter-spacing:1.2px; font-size:11px; font-weight:800; }
+  .tab.active { color:#fff; background:#0b0b0c; border-color:rgba(255,255,255,.55); }
+  button.primary { background:linear-gradient(160deg,var(--hi),var(--accent) 45%,var(--lo)); border-color:transparent; color:var(--on-accent); font-weight:800;
+    box-shadow:0 4px 20px rgba(var(--rgb),.35), inset 0 1px 0 rgba(255,255,255,.25); padding:9px 24px; }
+  button.primary:hover:not(:disabled) { background:linear-gradient(160deg,var(--hi),var(--accent) 45%,var(--lo)); box-shadow:0 6px 28px rgba(var(--rgb),.55); }
+
+  .card { background:linear-gradient(rgba(var(--card),.75), rgba(var(--card2),.92)); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px; margin-bottom:10px; }
+  h3 { margin:0 0 10px; font-size:10.5px; font-weight:800; letter-spacing:1.6px; color:var(--second); text-transform:uppercase; }
+  h3 span { color:var(--dim); font-weight:500; letter-spacing:0; text-transform:none; font-size:11px; margin-left:6px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 12px; margin-bottom:8px; align-items:center; }
+  .row:last-child { margin-bottom:0; }
+  label { display:inline-flex; align-items:center; gap:6px; color:#c9c9ce; font-size:12px; }
+  small { color:var(--dim); }
+  .err { color:#ff6b6b; }
+  select, input[type=number], input[type=text] { background:#111113; color:var(--text); border:1px solid #2e2e2e; border-radius:9px; padding:5px 8px; font:inherit; font-size:12px; outline:none; }
+  input[type=number] { width:66px; }
+  select:focus, input[type=number]:focus { border-color:var(--accent); }
+  input[type=checkbox] { appearance:none; width:15px; height:15px; margin:0; border-radius:4px; border:1px solid #3a3a3f; background:#111113; cursor:pointer; flex:none; }
+  input[type=checkbox]:checked { background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E") center/12px no-repeat; border-color:var(--accent); }
+  input[type=range] { appearance:none; width:110px; height:4px; border-radius:4px; background:#26262a; outline:none; }
+  input[type=range]::-webkit-slider-thumb { appearance:none; width:14px; height:14px; border-radius:50%; background:#fff; border:3px solid var(--accent); box-shadow:0 0 10px rgba(var(--rgb),.6); cursor:pointer; }
+
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(86px, 1fr)); gap:6px; margin-bottom:10px; }
+  .tile { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; height:74px; padding:6px 4px; border-radius:12px; background:#111113; border-color:#222226; box-shadow:none; font-size:10.5px; color:#b9b9bf; }
+  .tile svg { width:30px; height:30px; fill:none; stroke:var(--accent); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .tile.active, button.tile.active:hover { background:var(--accent-soft); border-color:var(--accent); color:#fff; box-shadow:0 0 18px rgba(var(--rgb),.22); }
+
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:3px; padding:3px; margin-bottom:12px; background:#111113; border-radius:100px; }
+  .seg button { border-color:transparent; background:transparent; box-shadow:none; color:var(--dim); }
+  .seg button.active { background:#2a2a2e; color:#fff; }
+  .between { justify-content:space-between; }
+  input[type=range].wide { flex:1; width:auto; }
+  .grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:11px 18px; margin-bottom:12px; }
+  .grid label { justify-content:space-between; }
+  #refCanvas, #tgtCanvas, #outCanvas { width:100%; background:#000; border-radius:8px; }
+  .three { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px; text-align:center; }
+  .version { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; align-items:center; color:var(--dim); font-size:11px; }
+  .version button { padding:3px 10px; font-size:11px; }
+  .version select { padding:2px 6px; font-size:11px; }
+  .wave { overflow-x:auto; background:#0c0c0d; border:1px solid #1f1f22; border-radius:12px; margin-bottom:10px; }
+  #markLine { display:block; cursor:pointer; }
+  .zoom input[type=range] { flex:1; }
+  @media (max-width: 520px) {
+    body { padding-left:8px; padding-right:8px; }
+    nav, .tabs { overflow-x:auto; justify-content:flex-start !important; max-width:100%; }
+    .tab { flex:0 0 auto; padding-left:10px; padding-right:10px; }
+    .row, .between { flex-wrap:wrap; }
+    .card, .card label, .card span { min-width:0; max-width:100%; }
+    .card label { flex-wrap:wrap; }
+    input[type=number], input[type=text] { max-width:90px; }
+    .grid { grid-template-columns:1fr !important; }
+    .three { grid-template-columns:1fr !important; }
+    .tiles { grid-template-columns:repeat(4, 1fr) !important; }
+    input[type=range] { max-width:100%; }
+    select { max-width:100%; }
+  }
+  .compare { position:relative; margin:10px 0; line-height:0; }
+  .compare img { width:100%; border-radius:10px; }
+  .compare img + img { position:absolute; inset:0; }
+  #pointTime, #pointFrame { width:74px; } #pointSpeed { width:64px; }
+  #graph { display:block; width:100%; height:300px; background:#0c0c0d; border:1px solid #1f1f22; border-radius:12px; cursor:crosshair; margin-bottom:10px; }
+  #status { min-height:18px; color:#c9c9ce; text-align:center; margin-bottom:8px; }
+
+  .file { display:flex; align-items:center; gap:10px; margin-bottom:8px; min-width:0; }
+  .file:last-child { margin-bottom:0; }
+  .file button { flex:none; width:132px; }
+  .file span { color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #types { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px; }
+  #types label { font-size:11.5px; }
+  .sliders { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px 18px; }
+  .sliders label { justify-content:space-between; }
+  .sliders input[type=range] { width:150px; }
+
+  #beatBox { overflow-x:auto; background:#0c0c0d; border:1px solid #1f1f22; border-radius:12px; margin-top:8px; }
+  #beatLine { display:block; cursor:pointer; }
+
+  .dock { position:sticky; bottom:0; z-index:3; margin:0 -14px -14px; padding:10px 14px 12px; background:rgba(8,8,8,.92); backdrop-filter:blur(10px); border-top:1px solid var(--line); }
+  .dock .row { justify-content:center; margin-bottom:6px; }
+  #autoStatus { text-align:center; color:#c9c9ce; font-size:12px; }
+  #autoStatus.err { color:#ff6b6b; }
+  .progress { height:4px; background:#1c1c1f; border-radius:4px; margin-bottom:7px; overflow:hidden; }
+  #bar { height:100%; width:0; background:linear-gradient(90deg,var(--lo),var(--hi)); box-shadow:0 0 12px var(--accent); transition:width .2s; }
+
+  #shots { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:10px 0; }
+  .shot { width:136px; display:flex; flex-direction:column; gap:5px; padding:4px; cursor:pointer; border:1px solid rgba(255,255,255,.06); border-radius:12px; background:#0e0e10; transition:border-color .15s, transform .15s; }
+  .shot:hover { border-color:rgba(var(--rgb),.5); transform:translateY(-2px); }
+  .shot.selected { border-color:var(--accent); box-shadow:0 0 20px rgba(var(--rgb),.3); }
+  .shot img { width:126px; object-fit:cover; border-radius:8px; }
+  .shot img.tall { height:180px; }
+  .shot img.wide { height:72px; }
+  .shot small { font-size:10.5px; line-height:1.35; flex:1; }
+  .shot button { padding:4px; font-size:11px; }
+
+  #editor { position:sticky; top:8px; z-index:2; margin-top:10px; border-color:rgba(var(--rgb),.35); background:#101012; box-shadow:0 24px 60px rgba(0,0,0,.7); }
+  .stage { display:flex; gap:14px; }
+  #preview { height:300px; background:#000; border-radius:10px; object-fit:cover; }
+  #preview.tall { width:169px; }
+  #preview.wide { width:420px; height:236px; }
+  .side { flex:1; min-width:0; }
+  #scrub { width:100%; margin-bottom:10px; }
+  #alts { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; }
+  #alts img { height:80px; width:56px; object-fit:cover; border-radius:7px; cursor:pointer; flex:none; border:1px solid transparent; }
+  #alts img:hover { border-color:var(--accent); }
+
+  body::before { content:''; position:fixed; left:0; right:0; top:0; height:3px; z-index:9; background:var(--stripe); }
+  :root[data-theme=blueangels] { --bg:#04102b; --accent:#ffc72c; --rgb:255,199,44; --hi:#ffda6b; --lo:#e5a800; --second:#ffc72c; --on-accent:#04102b; --card:14,34,84; --card2:6,18,48;
+    --stripe:linear-gradient(90deg,#00205b 0 40%,#ffc72c 40% 60%,#00205b 60%); }
+  :root[data-theme=thunderbirds] { --bg:#0b0d17; --accent:#e4002b; --rgb:228,0,43; --hi:#ff3b5c; --lo:#b00020; --second:#ffffff; --on-accent:#fff; --card:28,32,52; --card2:13,15,28;
+    --stripe:linear-gradient(90deg,#e4002b 0 33%,#fff 33% 66%,#0a3aa8 66%); }
+  :root[data-theme=falcons] { --bg:#051426; --accent:#1f7ae0; --rgb:31,122,224; --hi:#4a9dff; --lo:#0057b8; --second:#ffd700; --on-accent:#fff; --card:10,40,74; --card2:6,22,44;
+    --stripe:linear-gradient(90deg,#0057b8 0 50%,#ffd700 50%); }
+  :root[data-theme=falcons] .logo b { background:linear-gradient(160deg,#fff176,#ffd700 55%,#f0b400); -webkit-background-clip:text; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">DAVINCHE<b>R</b></div>
+    <div class="tabs">
+      <button class="tab active" data-page="manual">Speed</button>
+      <button class="tab" data-page="auto">Auto Edit</button>
+      <button class="tab" data-page="beats">Beats</button>
+      <button class="tab" data-page="blur">Motion Blur</button>
+      <button class="tab" data-page="depth">Depth</button>
+      <button class="tab" data-page="color">Color</button>
+      <button class="tab" data-page="enhancer">Enhancer</button>
+    </div>
+    <div class="version"><select id="theme" title="Colour theme"><option value="">DavincheR</option><option value="blueangels">Blue Angels</option><option value="thunderbirds">Thunderbirds</option><option value="falcons">Ukrainian Falcons</option></select> <span id="version"></span> <button id="narrow" title="Narrow window, to sit over the Inspector">Narrow</button><button id="checkUpdate">Check for updates</button> <button id="openUpdate" class="primary" hidden>Update now</button> <span id="updateText"></span> <label title="Install a new version by itself when the panel opens"><input type="checkbox" id="autoUpdate"> auto</label></div>
+  </header>
+
+  <div class="page" id="manual">
+    <div id="status">Put the playhead on a clip and click a preset.</div>
+    <section class="card">
+      <div class="seg"><button data-speed="standard">Standard</button><button data-speed="curve" class="active">Curve</button></div>
+      <div class="row between"><small>Selected clip (or under the playhead): <b id="clipName">—</b></small></div>
+      <div id="standardBox" hidden>
+        <div class="row"><span>Speed</span><input type="range" id="speedSlider" class="wide" min="-1" max="1" step="0.01" value="0"><input type="number" id="speedValue" min="0.1" max="10" step="0.1" value="1"> x</div>
+        <div class="row between"><span>Duration <b id="speedDuration">—</b></span><button id="resetSpeed">Reset</button></div>
+        <div class="row"><label><input type="checkbox" id="pitch" checked> keep audio pitch</label><label><input type="checkbox" id="ripple" checked> move following clips</label></div>
+        <small>Release the slider and the clip itself changes speed, on the Edit page.</small>
+      </div>
+      <div id="curveBox">
+        <div class="tiles" id="presets"></div>
+        <div class="row between"><span>Duration <b id="duration_">—</b></span><span><button id="resetCurve">Reset</button> <button id="deletePoint" title="Delete the selected point">−</button></span></div>
+        <canvas id="graph"></canvas>
+        <div class="row zoom">
+          <button id="zoomOut" title="Zoom out">−</button><b id="zoomText">1.0x</b><button id="zoomIn" title="Zoom in">+</button>
+          <button id="zoomFit">Fit</button><input type="range" id="pan" min="0" max="1" step="0.001" value="0" title="Scroll the zoomed graph">
+        </div>
+        <div class="row">
+          <button id="prevPoint" title="Previous point">◀</button><button id="addAtHead">+ Point at playhead</button><button id="nextPoint" title="Next point">▶</button>
+          <label>s <input type="number" id="pointTime" step="0.01" min="0"></label>
+          <label>frame <input type="number" id="pointFrame" step="1" min="0"></label>
+          <label>speed <input type="number" id="pointSpeed" step="0.05" min="0.1" max="10"></label>
+        </div>
+        <div class="row">
+          <label>Clip length <select id="method"><option value="native">follows the speed (like CapCut)</option><option value="fusion">stays the same</option></select></label>
+          <label hidden><input type="checkbox" id="keep"> keep clip length</label>
+        </div>
+        <div class="row">
+          <button id="apply" class="primary">Apply curve</button>
+          <button id="reset">Remove ramp</button>
+          <button id="save">Save preset</button>
+        </div>
+        <small>Drag the top of the graph to move the playhead. Selected point: red arrow moves time, green arrow speed, yellow dots smoothness (double-click a dot to reset). Arrows on the keyboard nudge by 1 frame, Shift by 10. Wheel zooms. Audio is not retimed.</small>
+      </div>
+      <div class="row"><label>Smooth slow-mo <select id="process"><option value="1">off</option><option value="2" selected>frame blending</option><option value="3">optical flow</option><option value="4">optical flow + Speed Warp (slow)</option></select></label></div>
+    </section>
+    <section class="card">
+      <h3>Zoom &amp; shake<span>clip under playhead</span></h3>
+      <div class="tiles" id="effects"></div>
+      <div class="row">
+        <label>Intensity <input type="range" id="intensity" min="0.3" max="2.5" step="0.1" value="1"></label>
+        <label>BPM <input type="number" id="bpm" min="40" max="240" value="120"></label>
+        <label><input type="checkbox" id="playhead"> start at playhead</label>
+        <button id="resetMotion">Remove effect</button>
+      </div>
+    </section>
+    <section class="card">
+      <h3>Transitions<span>clip under playhead</span></h3>
+      <div class="tiles" id="transitions"></div>
+      <div class="row">
+        <label>Length, frames <input type="number" id="duration" min="4" max="120" value="20"></label>
+        <label>Cut <select id="edge"><option value="end">at clip end</option><option value="start">at clip start</option></select></label>
+      </div>
+    </section>
+  </div>
+
+  <div class="page" id="auto" hidden>
+    <section class="card">
+      <div class="file"><button id="addVideo">Choose videos…</button><span id="videoList">none</span></div>
+      <div class="file"><button id="addMusic">Choose music…</button><span id="musicName">none</span></div>
+    </section>
+    <section class="card">
+      <h3>Edit</h3>
+      <div class="row"><label>Style <select id="style"><option value="free">Free</option><option value="hook">Hook → Drop</option></select></label><label>Hook before drop <select id="hook"><option value="0">off</option><option value="4">4 beats</option><option value="8">8 beats</option><option value="16">16 beats</option></select></label></div>
+      <div class="row"><label>Length <select id="length"><option value="15">15 s</option><option value="18">18 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label><label>Cut every <select id="beats"><option value="1">1 beat</option><option value="2">2 beats</option><option value="4" selected>4 beats</option></select></label><label>Format <select id="format"><option>9:16</option><option>16:9</option></select></label><label>Order <select id="order"><option value="time">as filmed</option><option value="shuffle">mixed</option></select></label></div>
+    </section>
+    <section class="card">
+      <h3>Motion &amp; transitions</h3>
+      <div class="sliders"><label>Speed ramps <input type="range" id="ramps" min="0" max="100" value="60"></label><label>Zoom &amp; shake <input type="range" id="effects_" min="0" max="100" value="60"></label><label>Transitions <input type="range" id="trans" min="0" max="100" value="80"></label><label>Clip effect strength <input type="range" id="strength" min="0.3" max="2.5" step="0.1" value="1"></label></div>
+      <div id="types"></div>
+    </section>
+    <section class="card">
+      <h3>Looks and hits</h3>
+      <div class="sliders"><label>Look before drop <select id="lookBefore"></select></label><label>after drop <select id="lookAfter"></select></label><label>Flash on beat <input type="range" id="flash" min="0" max="100" value="0"></label><label>Glitch <input type="range" id="glitch" min="0" max="100" value="0"></label></div>
+    </section>
+    <section class="card">
+      <h3>Music<span>filled in by Analyze, edit if wrong</span></h3>
+      <div class="row"><label>BPM <input type="number" id="abpm" step="0.1"></label><label>First beat, s <input type="number" id="firstBeat" step="0.01"></label><label>Drop, s <input type="number" id="drop" step="0.1"></label><button id="listen" title="Play two seconds before and after the drop">▶ Check drop</button><label>Start in track, s <input type="number" id="musicStart" step="0.5" placeholder="auto"></label></div>
+    </section>
+    <section class="card">
+      <h3>Beat timeline<span>click: add or remove a cut · drag: move · Shift: no snapping</span></h3>
+      <div class="row"><label>Hits <select id="hitType"><option value="all">all</option><option value="bass">bass (kick)</option><option value="highs">highs (snare, claps)</option></select></label><label>Only strong <input type="range" id="hitLevel" min="0" max="95" value="50"></label><label><input type="checkbox" id="halfBeats"> half beats</label><button id="fromHits">Cut on these hits</button><button id="autoCuts">Reset cuts</button><button id="playMix">▶ Play</button></div>
+      <div id="beatBox" hidden><canvas id="beatLine"></canvas></div>
+    </section>
+    <div id="editor" class="card" hidden>
+      <div class="stage">
+        <video id="preview" muted></video>
+        <div class="side">
+          <div class="row"><b id="editTitle"></b></div>
+          <input type="range" id="scrub" min="0" step="0.1">
+          <div class="row">
+            <button data-move="-5">−5 s</button><button data-move="-1">−1 s</button><button data-move="-0.1">−0.1</button>
+            <button data-move="0.1">+0.1</button><button data-move="1">+1 s</button><button data-move="5">+5 s</button>
+          </div>
+          <div class="row">
+            <select id="editVideo"></select>
+            <button id="playPause">Pause</button>
+            <button id="undoShot">Undo</button>
+            <button id="closeEditor">Done</button>
+          </div>
+          <small>Arrow keys: ±0.1 s, with Shift ±1 s. Drag the slider to jump anywhere in the video.</small>
+          <h3>Other moments for this slot</h3>
+          <div id="alts"></div>
+        </div>
+      </div>
+    </div>
+    <div id="shots"></div>
+    <div class="dock">
+      <div class="progress"><div id="bar"></div></div>
+      <div class="row">
+        <button id="analyze">1. Analyze</button>
+        <button id="shuffle">Shuffle</button>
+        <button id="build" class="primary">2. Build</button>
+        <label><input type="checkbox" id="render" checked> render mp4</label>
+        <button id="cancel">Cancel</button>
+      </div>
+      <div id="autoStatus">Choose video and music, then press Analyze.</div>
+    </div>
+  </div>
+  <div class="page" id="beats" hidden>
+    <section class="card">
+      <h3>Beat markers<span>audio of the selected clip, or the one under the playhead</span></h3>
+      <div class="row"><button id="beatAnalyze" class="primary">Analyze</button><span id="beatSource"></span></div>
+      <div class="grid">
+        <label>Filter <select id="beatBand"><option value="kick" selected>kick</option><option value="bass">bass</option><option value="snare">snare, claps</option><option value="hats">hi-hats</option><option value="voice">voice, melody</option><option value="full">everything</option><option value="custom">custom</option></select></label>
+        <label>Frequencies, Hz <span><input type="number" id="lowHz" min="20" max="20000" value="20"> – <input type="number" id="highHz" min="30" max="20000" value="150"></span></label>
+        <label>Only strong <input type="range" id="beatLevel" min="5" max="95" value="30"></label>
+        <label>Min gap, ms <input type="number" id="beatGap" min="30" max="5000" step="10" value="200"></label>
+        <label>Keep every <select id="beatEvery"><option value="1">hit</option><option value="2">2nd hit</option><option value="4">4th hit</option><option value="8">8th hit</option></select></label>
+        <label>Marker colour <select id="markColor"><option>Blue</option><option>Cyan</option><option>Green</option><option>Yellow</option><option>Red</option><option>Pink</option><option>Purple</option><option>Fuchsia</option><option>Sky</option><option>Mint</option><option>Lemon</option></select></label>
+      </div>
+      <div class="row"><b id="beatCount"></b><button id="beatListen">▶ Listen to the band</button></div>
+      <div id="markBox" class="wave" hidden><canvas id="markLine"></canvas></div>
+      <div class="row"><button id="markCreate" class="primary">Create markers on timeline</button><button id="markClear">Remove beat markers</button></div>
+      <small>Click the waveform to add or remove a hit. Creating again replaces the previous beat markers; your own markers stay.</small>
+    </section>
+  </div>
+
+  <div class="page" id="blur" hidden>
+    <section class="card">
+      <h3>Motion blur<span>clip under playhead</span></h3>
+      <div class="row"><label>Engine <select id="blurKind"><option value="rsmbpro">RSMB PRO</option><option value="rsmb">RSMB</option><option value="resolveblur">Resolve Motion Blur</option></select></label></div>
+      <div class="grid">
+        <label class="rv">Blur amount <input type="range" id="mbAmount" min="-1" max="3" step="0.05" value="0.5"></label>
+        <label class="rv">Motion sensitivity <input type="range" id="mbSens" min="0" max="100" value="70"></label>
+        <label class="rsmbOnly">Tracking <select id="mbTrack"><option value="0">track previous frame</option><option value="1">track next frame</option></select></label>
+        <label class="rsmbOnly">GPU <input type="checkbox" id="mbGpu" checked></label>
+        <label class="bm" hidden>Blur strength <input type="range" id="bmStrength" min="0" max="100" value="50"></label>
+      </div>
+      <div class="row"><button id="blurApply" class="primary">Apply</button><button id="blurRemove">Remove</button><label><input type="checkbox" id="blurAll"> every clip on the timeline</label></div>
+      <small>RSMB blurs along the real motion in the picture. Negative amounts sharpen streaks that are already there.</small>
+    </section>
+  </div>
+
+  <div class="page" id="depth" hidden>
+    <section class="card">
+      <h3>Depth of field<span>AI CineFocus, clip under playhead</span></h3>
+      <div class="grid">
+        <label>Focus distance <input type="range" id="focus" min="0" max="1" step="0.01" value="0.5"></label>
+        <label>Aperture (blur) <input type="range" id="aperture" min="0.1" max="2.5" step="0.05" value="1"></label>
+        <label>Depth of field <input type="range" id="range_" min="0" max="0.25" step="0.005" value="0.03"></label>
+        <label>Bokeh highlights <input type="range" id="boost" min="-0.5" max="1" step="0.05" value="0"></label>
+        <label>Blades <input type="number" id="blades" min="3" max="12" value="6"></label>
+        <label>Focus peaking (preview) <input type="checkbox" id="peaking"></label>
+      </div>
+      <div class="row"><button id="dofApply" class="primary">Apply</button><button id="dofRemove">Remove</button><label><input type="checkbox" id="dofAll"> every clip on the timeline</label></div>
+      <small>Turn focus peaking off before the final render.</small>
+    </section>
+  </div>
+
+  <div class="page" id="color" hidden>
+    <section class="card">
+      <h3>Looks<span>one click, clip under the playhead</span></h3>
+      <div class="row"><button id="lookTeal" class="primary">Teal and Orange</button></div>
+      <small>Uses Strength and "every clip" below. It is also in the PowerGrade album "SpeedFX" and in the LUT folder "SpeedFX".</small>
+    </section>
+    <section class="card">
+      <h3>PowerGrade from a reference<span>picture or a frame of a video</span></h3>
+      <div class="row"><button id="refPick">Choose picture or video…</button><span id="refName">none</span></div>
+      <div class="row" id="refTimeRow" hidden><span>Frame</span><input type="range" id="refTime" class="wide" min="0" step="0.05" value="0"><span id="refTimeText"></span></div>
+      <div class="row"><button id="shotGrab">Take the shot under the playhead</button><label>Strength <input type="range" id="gradeStrength" min="0" max="100" value="80"></label></div>
+      <div class="three"><div><canvas id="refCanvas"></canvas><small>reference</small></div><div><canvas id="tgtCanvas"></canvas><small>your shot</small></div><div><canvas id="outCanvas"></canvas><small>result</small></div></div>
+      <div class="row"><label>Name <input type="text" id="gradeName" placeholder="my look"></label><button id="gradeApply" class="primary">Apply + save PowerGrade</button><label><input type="checkbox" id="gradeAll"> every clip</label></div>
+      <small>The grade is a LUT in a new colour version of the clip. It is also saved as a still in the PowerGrade album "SpeedFX".</small>
+    </section>
+  </div>
+
+  <div class="page" id="enhancer" hidden>
+    <section class="card">
+      <h3>This computer</h3>
+      <div id="gpuInfo"><small>checking…</small></div>
+    </section>
+    <section class="card">
+      <h3>DLSS 5 NR<span>through Visual Enhancer, selected clip</span></h3>
+      <div class="file"><button id="vePick">Choose VE_CLI.exe…</button><span id="veName">not set</span></div>
+      <div class="grid">
+        <label>Model <select id="nrModel"><option value="a">A</option><option value="b">B</option></select></label>
+        <label>Style <select id="nrStyle"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option></select></label>
+        <label>Strength <span><input type="range" id="nrStrength" min="0" max="2" step="0.05" value="1"> <b id="nrStrengthText">1.00</b></span></label>
+        <label>Skip black bars <input type="checkbox" id="nrBars"></label>
+        <label>Quality <select id="nrQuality"><option value="max">maximum</option><option value="best">very high</option><option value="good">balanced</option></select></label>
+        <label>Codec <select id="nrCodec"><option value="h264">H.264</option><option value="hevc">H.265</option></select></label>
+      </div>
+      <div class="row"><button id="nrShow">Preview this frame</button></div>
+      <div id="nrBox" hidden>
+        <div class="compare"><img id="nrAfter" alt="with DLSS"><img id="nrBefore" alt="original"></div>
+        <label>Original <input type="range" id="nrSplit" min="0" max="100" value="50"> DLSS</label>
+      </div>
+      <div class="row"><button id="dlssRun" class="primary">Run DLSS on the clip</button><button id="dlssTest">Test 2 s from playhead</button><button id="veSite">Get Visual Enhancer</button></div>
+      <div class="row"><button id="presetPick">Preset from the app (optional)…</button><span id="presetName"></span><button id="presetClear" hidden>Clear</button></div>
+      <small>The result goes to the track "SpeedFX DLSS" above your clip. A preset saved in Visual Enhancer replaces model, style, strength and black bars.</small>
+    </section>
+    <section class="card">
+      <h3>Upscale</h3>
+      <div class="row"><label>Resolve Super Scale <select id="scale"><option value="2e">2x Enhanced</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="1">off</option></select></label><button id="scaleApply" class="primary">Set</button></div>
+      <div class="row"><label>REZup <select id="rezMode"><option value="4">AI detail</option><option value="1">unsharp mask</option></select></label><label>Amount <input type="range" id="rezAmount" min="0" max="300" value="100" disabled></label><label>Source <select id="rezPre"><option value="0">clean</option><option value="1">denoise first</option><option value="4">soft</option><option value="3">very blurry</option></select></label><button data-fx="rezup">Apply REZup</button><button data-off="rezup">Remove</button></div>
+    </section>
+    <section class="card">
+      <h3>Clean up</h3>
+      <div class="row"><label>AI sharpen <input type="range" id="sharpAmount" min="0" max="1" step="0.05" value="0.35"></label><button data-fx="ultrasharpen">Apply</button><button data-off="ultrasharpen">Remove</button></div>
+      <div class="row"><label>Noise reduction <input type="range" id="nrAmount" min="0" max="50" value="12"></label><button data-fx="denoise">Apply</button><button data-off="denoise">Remove</button></div>
+      <div class="row"><span>Motion deblur</span><button data-fx="deblur">Apply</button><button data-off="deblur">Remove</button></div>
+      <div class="row"><span>Flicker</span><button data-fx="deflicker">Deflicker</button><button data-off="deflicker">Remove</button></div>
+      <div class="row"><label><input type="checkbox" id="fxAll"> every clip on the timeline</label></div>
+    </section>
+  </div>
+  <script src="theme.js"></script>
+  <script src="curve.js"></script>
+  <script src="planner.js"></script>
+  <script src="analyze.js"></script>
+  <script src="renderer.js"></script>
+  <script src="beats.js"></script>
+<script src="auto.js"></script>
+  <script src="grade.js"></script>
+  <script src="studio.js"></script>
+  <script src="beatfilter.js"></script>
+  <script src="beatmarks.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+const { contextBridge, ipcRenderer } = require('electron/renderer');
+
+contextBridge.exposeInMainWorld('speedfx', {
+    run: request => ipcRenderer.invoke('speedfx:run', request),
+    pick: kind => ipcRenderer.invoke('auto:pick', kind),
+    readFile: file => ipcRenderer.invoke('auto:read', file),
+    fileUrl: file => ipcRenderer.invoke('auto:url', file),
+    videoFps: file => ipcRenderer.invoke('auto:fps', file),
+    cacheGet: file => ipcRenderer.invoke('auto:cacheGet', file),
+    cachePut: (file, data) => ipcRenderer.invoke('auto:cachePut', file, data),
+    build: job => ipcRenderer.invoke('auto:build', job),
+    cancel: () => ipcRenderer.invoke('auto:cancel'),
+    grade: job => ipcRenderer.invoke('studio:grade', job),
+    status: () => ipcRenderer.invoke('studio:status'),
+    version: () => ipcRenderer.invoke('studio:version'),
+    checkUpdate: () => ipcRenderer.invoke('studio:checkUpdate'),
+    dlss: job => ipcRenderer.invoke('studio:dlss', job),
+    openPage: name => ipcRenderer.invoke('studio:openPage', name),
+    findCli: () => ipcRenderer.invoke('studio:findCli'),
+    narrow: on => ipcRenderer.invoke('speedfx:narrow', on),
+    frame: job => ipcRenderer.invoke('studio:nrPreview', job),
+    update: () => ipcRenderer.invoke('studio:update'),
+    openRepo: () => ipcRenderer.invoke('studio:openRepo'),
+    onProgress: handler => ipcRenderer.on('auto:progress', (_event, text) => handler(text)),
+});

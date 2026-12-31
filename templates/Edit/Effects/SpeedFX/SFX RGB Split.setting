@@ -1,0 +1,56 @@
+{
+	Tools = ordered() {
+		SFXRGBSplit = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Base", Source = "Input", },
+				Input1 = InstanceInput { SourceOp = "RedShift", Source = "Center", Name = "Red position", DefaultX = 0.508, DefaultY = 0.5, },
+				Input2 = InstanceInput { SourceOp = "BlueShift", Source = "Center", Name = "Blue position", DefaultX = 0.492, DefaultY = 0.5, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "MixBlue", Source = "Output", },
+			},
+			Tools = ordered() {
+				Base = Transform {
+					Inputs = {
+						Edges = Input { Value = 3, },
+					},
+				},
+				RedShift = Transform {
+					Inputs = {
+						Center = Input { Value = { 0.508, 0.5 }, },
+						Edges = Input { Value = 3, },
+						Input = Input { SourceOp = "Base", Source = "Output", },
+					},
+				},
+				BlueShift = Transform {
+					Inputs = {
+						Center = Input { Value = { 0.492, 0.5 }, },
+						Edges = Input { Value = 3, },
+						Input = Input { SourceOp = "Base", Source = "Output", },
+					},
+				},
+				MixRed = ChannelBoolean {
+					Inputs = {
+						ToRed = Input { Value = 0, },
+						ToGreen = Input { Value = 4, },
+						ToBlue = Input { Value = 4, },
+						ToAlpha = Input { Value = 4, },
+						Background = Input { SourceOp = "Base", Source = "Output", },
+						Foreground = Input { SourceOp = "RedShift", Source = "Output", },
+					},
+				},
+				MixBlue = ChannelBoolean {
+					Inputs = {
+						ToRed = Input { Value = 4, },
+						ToGreen = Input { Value = 4, },
+						ToBlue = Input { Value = 2, },
+						ToAlpha = Input { Value = 4, },
+						Background = Input { SourceOp = "MixRed", Source = "Output", },
+						Foreground = Input { SourceOp = "BlueShift", Source = "Output", },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXRGBSplit",
+}

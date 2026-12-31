@@ -1,0 +1,21 @@
+{
+	Tools = ordered() {
+		SFXSharpen = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Fx", Source = "Source", },
+				Input1 = InstanceInput { SourceOp = "Fx", Source = "sharpenStrength", Name = "Strength", Default = 0.3, MinScale = 0, MaxScale = 1, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Fx", Source = "Output", },
+			},
+			Tools = ordered() {
+				Fx = ofx.com.blackmagicdesign.resolvefx.UltraSharpen {
+					Inputs = {
+						sharpenStrength = Input { Value = 0.3, },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXSharpen",
+}

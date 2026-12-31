@@ -1,0 +1,80 @@
+{
+	Tools = ordered() {
+		SpinZoom = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Switch", Source = "Background", },
+				MainInput2 = InstanceInput { SourceOp = "Switch", Source = "Foreground", },
+				Input1 = InstanceInput { SourceOp = "Punch", Source = "Scale", Name = "Zoom", },
+				Input2 = InstanceInput { SourceOp = "Spin", Source = "ShutterAngle", Name = "Motion Blur", },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Spin", Source = "Output", },
+			},
+			Tools = ordered() {
+				Cut = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Custom" }, },
+						Scale = Input { Value = 1, },
+						Offset = Input { Value = 0, },
+						Lookup = Input { SourceOp = "CutLookup", Source = "Value", },
+					},
+				},
+				CutLookup = LUTBezier {
+					KeyColorSplines = { [0] = { [0] = { 0, RH = { 0.160000, 0.000000 }, Flags = { Linear = true } }, [0.48] = { 0, LH = { 0.320000, 0.000000 }, RH = { 0.493333, 0.333333 }, Flags = { Linear = true } }, [0.52] = { 1, LH = { 0.506667, 0.666667 }, RH = { 0.680000, 1.000000 }, Flags = { Linear = true } }, [1] = { 1, LH = { 0.840000, 1.000000 }, Flags = { Linear = true } } } },
+				},
+				Switch = Dissolve {
+					Inputs = {
+						Mix = Input { SourceOp = "Cut", Source = "Value", },
+					},
+				},
+				Turn = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Easing" }, },
+						EaseIn = Input { Value = FuID { "Expo" }, },
+						EaseOut = Input { Value = FuID { "Expo" }, },
+						Scale = Input { Value = 360, },
+						Offset = Input { Value = 0, },
+						Lookup = Input { SourceOp = "TurnLookup", Source = "Value", },
+					},
+				},
+				TurnLookup = LUTBezier {
+					KeyColorSplines = { [0] = {
+						[0] = { 0, RH = { 0.333333, 0.333333 }, Flags = { Linear = true } },
+						[1] = { 1, LH = { 0.666667, 0.666667 }, Flags = { Linear = true } }
+					} },
+				},
+				Punch = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Easing" }, },
+						EaseIn = Input { Value = FuID { "Cubic" }, },
+						Scale = Input { Value = 0.8, },
+						Offset = Input { Value = 1, },
+						Lookup = Input { SourceOp = "PunchLookup", Source = "Value", },
+						Mirror = Input { Value = 1, },
+					},
+				},
+				PunchLookup = LUTBezier {
+					KeyColorSplines = { [0] = {
+						[0] = { 0, RH = { 0.333333, 0.333333 }, Flags = { Linear = true } },
+						[1] = { 1, LH = { 0.666667, 0.666667 }, Flags = { Linear = true } }
+					} },
+				},
+				Spin = Transform {
+					Inputs = {
+						Angle = Input { SourceOp = "Turn", Source = "Value", },
+						Size = Input { SourceOp = "Punch", Source = "Value", },
+						Edges = Input { Value = 3, },
+						MotionBlur = Input { Value = 1, },
+						Quality = Input { Value = 8, },
+						ShutterAngle = Input { Value = 270, },
+						Input = Input { SourceOp = "Switch", Source = "Output", },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SpinZoom",
+}

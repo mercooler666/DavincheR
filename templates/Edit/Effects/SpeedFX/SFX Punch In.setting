@@ -1,0 +1,32 @@
+{
+	Tools = ordered() {
+		SFXPunchIn = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Move", Source = "Input", },
+				Input1 = InstanceInput { SourceOp = "Move", Source = "Amount", Name = "Amount", Default = 0.35, MinScale = 0, MaxScale = 1, },
+				Input2 = InstanceInput { SourceOp = "Move", Source = "Length", Name = "Length, frames", Default = 24, MinScale = 2, MaxScale = 180, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Move", Source = "Output", },
+			},
+			Tools = ordered() {
+				Move = Transform {
+					Inputs = {
+						Amount = Input { Value = 0.35, },
+						Length = Input { Value = 24, },
+						Edges = Input { Value = 3, },
+						MotionBlur = Input { Value = 1, },
+						Quality = Input { Value = 4, },
+						ShutterAngle = Input { Value = 180, },
+						Size = Input { Expression = "1 + Move.Amount * exp(-(time - comp.RenderStart) * 4 / Move.Length)", },
+					},
+					UserControls = ordered() {
+						Amount = { LINKS_Name = "Amount", LINKID_DataType = "Number", INPID_InputControl = "SliderControl", INP_Default = 0.35, INP_MinScale = 0, INP_MaxScale = 1, },
+						Length = { LINKS_Name = "Length, frames", LINKID_DataType = "Number", INPID_InputControl = "SliderControl", INP_Default = 24, INP_MinScale = 2, INP_MaxScale = 180, },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXPunchIn",
+}

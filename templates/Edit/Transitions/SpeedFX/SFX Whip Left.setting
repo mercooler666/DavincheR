@@ -1,0 +1,88 @@
+{
+	Tools = ordered() {
+		WhipLeft = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Switch", Source = "Background", },
+				MainInput2 = InstanceInput { SourceOp = "Switch", Source = "Foreground", },
+				Input1 = InstanceInput { SourceOp = "Smear", Source = "Scale", Name = "Blur", },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Blur", Source = "Output", },
+			},
+			Tools = ordered() {
+				Cut = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Custom" }, },
+						Scale = Input { Value = 1, },
+						Offset = Input { Value = 0, },
+						Lookup = Input { SourceOp = "CutLookup", Source = "Value", },
+					},
+				},
+				CutLookup = LUTBezier {
+					KeyColorSplines = { [0] = { [0] = { 0, RH = { 0.160000, 0.000000 }, Flags = { Linear = true } }, [0.48] = { 0, LH = { 0.320000, 0.000000 }, RH = { 0.493333, 0.333333 }, Flags = { Linear = true } }, [0.52] = { 1, LH = { 0.506667, 0.666667 }, RH = { 0.680000, 1.000000 }, Flags = { Linear = true } }, [1] = { 1, LH = { 0.840000, 1.000000 }, Flags = { Linear = true } } } },
+				},
+				Switch = Dissolve {
+					Inputs = {
+						Mix = Input { SourceOp = "Cut", Source = "Value", },
+					},
+				},
+				MoveX = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Easing" }, },
+						EaseIn = Input { Value = FuID { "Expo" }, },
+						EaseOut = Input { Value = FuID { "Expo" }, },
+						Scale = Input { Value = -1, },
+						Offset = Input { Value = 0.5, },
+						Lookup = Input { SourceOp = "MoveXLookup", Source = "Value", },
+					},
+				},
+				MoveXLookup = LUTBezier {
+					KeyColorSplines = { [0] = {
+						[0] = { 0, RH = { 0.333333, 0.333333 }, Flags = { Linear = true } },
+						[1] = { 1, LH = { 0.666667, 0.666667 }, Flags = { Linear = true } }
+					} },
+				},
+				Path = XYPath {
+					Inputs = {
+						X = Input { SourceOp = "MoveX", Source = "Value", },
+						Y = Input { Value = 0.5, },
+					},
+				},
+				Pan = Transform {
+					Inputs = {
+						Center = Input { SourceOp = "Path", Source = "Value", },
+						Edges = Input { Value = 1, },
+						Input = Input { SourceOp = "Switch", Source = "Output", },
+					},
+				},
+				Smear = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Transition" }, },
+						Curve = Input { Value = FuID { "Easing" }, },
+						EaseIn = Input { Value = FuID { "Cubic" }, },
+						Scale = Input { Value = 0.25, },
+						Offset = Input { Value = 0, },
+						Lookup = Input { SourceOp = "SmearLookup", Source = "Value", },
+						Mirror = Input { Value = 1, },
+					},
+				},
+				SmearLookup = LUTBezier {
+					KeyColorSplines = { [0] = {
+						[0] = { 0, RH = { 0.333333, 0.333333 }, Flags = { Linear = true } },
+						[1] = { 1, LH = { 0.666667, 0.666667 }, Flags = { Linear = true } }
+					} },
+				},
+				Blur = DirectionalBlur {
+					Inputs = {
+						Angle = Input { Value = 0, },
+						Length = Input { SourceOp = "Smear", Source = "Value", },
+						Input = Input { SourceOp = "Pan", Source = "Output", },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "WhipLeft",
+}

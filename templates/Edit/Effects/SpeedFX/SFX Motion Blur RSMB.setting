@@ -1,0 +1,24 @@
+{
+	Tools = ordered() {
+		SFXMotionBlurRSMB = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Fx", Source = "Source", },
+				Input1 = InstanceInput { SourceOp = "Fx", Source = "MBAmount", Name = "Blur amount", Default = 0.5, MinScale = -2, MaxScale = 2, },
+				Input2 = InstanceInput { SourceOp = "Fx", Source = "MBSensitivity", Name = "Sensitivity", Default = 70, MinScale = 0, MaxScale = 100, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Fx", Source = "Output", },
+			},
+			Tools = ordered() {
+				Fx = ofx.com.revisionfx.RSMB_Regular {
+					Inputs = {
+						MBAmount = Input { Value = 0.5, },
+						MBSensitivity = Input { Value = 70, },
+						UseGPU = Input { Value = 1, },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXMotionBlurRSMB",
+}

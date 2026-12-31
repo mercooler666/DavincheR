@@ -1,0 +1,29 @@
+{
+	Tools = ordered() {
+		SFXDepthofField = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Fx", Source = "Source", },
+				Input1 = InstanceInput { SourceOp = "Fx", Source = "focusDistance", Name = "Focus distance", Default = 0.5, MinScale = 0, MaxScale = 1, },
+				Input2 = InstanceInput { SourceOp = "Fx", Source = "apertureFaster", Name = "Aperture", Default = 0.6, MinScale = 0.1, MaxScale = 2.5, },
+				Input3 = InstanceInput { SourceOp = "Fx", Source = "focusExtendRange", Name = "Sharp range", Default = 0.1, MinScale = 0, MaxScale = 1, },
+				Input4 = InstanceInput { SourceOp = "Fx", Source = "highlightBoost", Name = "Highlight boost", Default = 0, MinScale = 0, MaxScale = 1, },
+				Input5 = InstanceInput { SourceOp = "Fx", Source = "isFocusPeaking", Name = "Show focus", Default = 0, MinScale = 0, MaxScale = 1, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Fx", Source = "Output", },
+			},
+			Tools = ordered() {
+				Fx = ofx.com.blackmagicdesign.resolvefx.CineFocus {
+					Inputs = {
+						focusDistance = Input { Value = 0.5, },
+						apertureFaster = Input { Value = 0.6, },
+						focusExtendRange = Input { Value = 0.1, },
+						highlightBoost = Input { Value = 0, },
+						isFocusPeaking = Input { Value = 0, },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXDepthofField",
+}

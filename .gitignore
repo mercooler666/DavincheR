@@ -1,0 +1,8 @@
+backup_v*/
+renders/
+examples/
+render_presets/
+config.json
+*.mp4
+*.mkv
+*.log

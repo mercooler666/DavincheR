@@ -1,0 +1,44 @@
+{
+	Tools = ordered() {
+		SFXZoomOut = GroupOperator {
+			Inputs = ordered() {
+				MainInput1 = InstanceInput { SourceOp = "Move", Source = "Input", },
+				Input1 = InstanceInput { SourceOp = "Zoom", Source = "Scale", Name = "Amount", Default = -0.35, MinScale = -1, MaxScale = 1, },
+				Input2 = InstanceInput { SourceOp = "Zoom", Source = "Offset", Name = "Base size", Default = 1.35, MinScale = 0.5, MaxScale = 2, },
+				Input3 = InstanceInput { SourceOp = "Move", Source = "ShutterAngle", Name = "Motion blur", Default = 180, MinScale = 0, MaxScale = 360, },
+			},
+			Outputs = {
+				MainOutput1 = InstanceOutput { SourceOp = "Move", Source = "Output", },
+			},
+			Tools = ordered() {
+				Zoom = LUTLookup {
+					Inputs = {
+						Source = Input { Value = FuID { "Duration" }, },
+						Curve = Input { Value = FuID { "Easing" }, },
+						EaseIn = Input { Value = FuID { "Sine" }, },
+						EaseOut = Input { Value = FuID { "Sine" }, },
+						Scale = Input { Value = -0.35, },
+						Offset = Input { Value = 1.35, },
+						Lookup = Input { SourceOp = "ZoomLookup", Source = "Value", },
+					},
+				},
+				ZoomLookup = LUTBezier {
+					KeyColorSplines = { [0] = {
+						[0] = { 0, RH = { 0.333333, 0.333333 }, Flags = { Linear = true } },
+						[1] = { 1, LH = { 0.666667, 0.666667 }, Flags = { Linear = true } }
+					} },
+				},
+				Move = Transform {
+					Inputs = {
+						Edges = Input { Value = 3, },
+						MotionBlur = Input { Value = 1, },
+						Quality = Input { Value = 4, },
+						ShutterAngle = Input { Value = 180, },
+						Size = Input { SourceOp = "Zoom", Source = "Value", },
+					},
+				},
+			},
+		},
+	},
+	ActiveTool = "SFXZoomOut",
+}
