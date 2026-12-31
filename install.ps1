@@ -3,9 +3,11 @@ param([switch]$Uninstall)
 $ErrorActionPreference = 'Stop'
 $support = "$env:ProgramData\Blackmagic Design\DaVinci Resolve\Support"
 $plugin = "$support\Workflow Integration Plugins\com.speedfx.panel"
-$trans = "$env:APPDATA\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Transitions\SpeedFX"
-$fx = "$env:APPDATA\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Effects\SpeedFX"
+$trans = "$env:APPDATA\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Transitions\DavincheR"
+$fx = "$env:APPDATA\Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Effects\DavincheR"
+$old = ($trans, $fx) -replace 'DavincheR$', 'SpeedFX'
 if ($Uninstall) {
+    foreach ($d in $old) { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
     foreach ($d in $plugin, $trans, $fx) { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
     'DavincheR removed'; return
 }
@@ -25,6 +27,7 @@ Copy-Item "$PSScriptRoot\templates\Edit\Effects\SpeedFX\*.setting" $fx -Force
 $lut = "$support\LUT\SpeedFX"
 New-Item -ItemType Directory -Force $lut | Out-Null
 Copy-Item "$PSScriptRoot\templates\LUT\SpeedFX\*.cube" $lut -Force
+foreach ($d in $old) { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
 # Installed from an administrator console the files would not be writable by the panel's own updater.
 foreach ($d in $plugin, $lut) { & icacls $d /grant "$($env:USERNAME):(OI)(CI)M" /T /Q | Out-Null }
 'DavincheR installed. Restart DaVinci Resolve.'

@@ -51,8 +51,8 @@ function places() {
         : path.join(process.env.ProgramData, 'Blackmagic Design', 'DaVinci Resolve', 'Support');
     const fusion = mac ? path.join(support, 'Fusion') : path.join(process.env.APPDATA, 'Blackmagic Design', 'DaVinci Resolve', 'Support', 'Fusion');
     return {
-        'templates/Edit/Transitions/SpeedFX': path.join(fusion, 'Templates', 'Edit', 'Transitions', 'SpeedFX'),
-        'templates/Edit/Effects/SpeedFX': path.join(fusion, 'Templates', 'Edit', 'Effects', 'SpeedFX'),
+        'templates/Edit/Transitions/SpeedFX': path.join(fusion, 'Templates', 'Edit', 'Transitions', 'DavincheR'),
+        'templates/Edit/Effects/SpeedFX': path.join(fusion, 'Templates', 'Edit', 'Effects', 'DavincheR'),
         'templates/LUT/SpeedFX': path.join(support, 'LUT', 'SpeedFX'),
     };
 }
@@ -93,6 +93,13 @@ function install(source, target, extras, backup) {
     } catch (e) {
         for (const [to, old] of done.reverse()) { try { old ? fs.copyFileSync(old, to) : fs.rmSync(to, { force: true }); } catch { /* keep restoring */ } }
         throw new Error('Cannot write the new files, nothing was changed (' + e.code + ')');
+    }
+    // Library folders under the old name would show every effect twice.
+    for (const [from, to] of Object.entries(extras)) {
+        const old = path.join(path.dirname(to), 'SpeedFX');
+        if (path.basename(to) === 'DavincheR' && fs.existsSync(path.join(source, from)) && fs.existsSync(old)) {
+            try { fs.rmSync(old, { recursive: true, force: true }); } catch { /* stays as a duplicate */ }
+        }
     }
     return { files: changed.length, restart };
 }

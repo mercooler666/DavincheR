@@ -37,6 +37,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
 - **Motion Blur, Depth**: нужны эффекты Resolve Studio; для RSMB и REZup нужны плагины RevisionFX.
 - **Color**: PowerGrade по картинке или кадру, пресет Teal and Orange.
 - **Enhancer**: DLSS 5 NR через стороннюю программу [Visual Enhancer](https://github.com/Merserk/dlss5-visual-enhancer) (ставится отдельно, нужна видеокарта NVIDIA).
-- Эффекты и переходы в библиотеке Resolve лежат в папках **SpeedFX** (старое название).
+- Эффекты и переходы в библиотеке Resolve лежат в папках **DavincheR**.
+
+## Лицензия
+
+Скачивать и пользоваться можно, в том числе в коммерческой работе. Изменять и распространять нельзя: см. [LICENSE](LICENSE).
 
 Проект не связан с Blackmagic Design, NVIDIA, RevisionFX или автором Visual Enhancer.
