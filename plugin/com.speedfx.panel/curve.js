@@ -63,7 +63,7 @@
         // A ramp that changes the length needs finer steps: every piece has one speed.
         const n = Math.max(1, Math.min(keep ? 24 : 60, Math.floor(duration / 4)));
         const out = [];
-        let at = 0;
+        let at = 0, exact = 0;
         const pos = keep ? positions(points, n).pos : null;
         for (let k = 0; k < n; k++) {
             let len, src, used;
@@ -74,7 +74,9 @@
             } else {
                 src = k * duration / n;
                 used = duration / n;
-                len = Math.max(1, Math.round(used / speedAt(points, (k + 0.5) / n)));
+                // Rounded on the running total, so the pieces never drift from the true length.
+                exact += used / speedAt(points, (k + 0.5) / n);
+                len = Math.max(1, Math.round(exact) - at);
             }
             out.push({ at, len, src: Math.round(src * 1000) / 1000, speed: Math.round(used / len * 100000) / 1000 });
             at += len;
