@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('speedfx', {
     build: job => ipcRenderer.invoke('auto:build', job),
     cancel: () => ipcRenderer.invoke('auto:cancel'),
     grade: job => ipcRenderer.invoke('studio:grade', job),
+    still: () => ipcRenderer.invoke('studio:still'),
     status: () => ipcRenderer.invoke('studio:status'),
     version: () => ipcRenderer.invoke('studio:version'),
     checkUpdate: () => ipcRenderer.invoke('studio:checkUpdate'),

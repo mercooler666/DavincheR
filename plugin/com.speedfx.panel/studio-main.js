@@ -163,6 +163,11 @@ function register(win, enqueue) {
     }));
     ipcMain.handle('studio:openRepo', () => shell.openExternal('https://github.com/' + REPO));
     ipcMain.handle('studio:status', () => status());
+    ipcMain.handle('studio:still', () => enqueue(async () => {
+        const file = path.join(app.getPath('userData'), 'speedfx-still.png');
+        const res = await bridge.run({ action: 'frame', path: file });
+        return res.ok ? { ok: true, file } : res;
+    }));
     ipcMain.handle('studio:grade', (_event, { cube, name, all, fixed }) => enqueue(() => {
         const safe = String(name).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 40) || 'look';
         // A preset is the same every time, so it keeps one file; a match gets its own.

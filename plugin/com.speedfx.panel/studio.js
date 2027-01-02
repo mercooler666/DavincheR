@@ -217,18 +217,93 @@
         }
     });
     $('refTime').onchange = guard(frameOfReference);
-    $('shotGrab').onclick = guard(async () => {
-        say('Reading the shot…');
+    // The clip under the playhead: its file and where the playhead, start and end are in it.
+    async function sourceClip() {
         const res = await window.speedfx.run({ action: 'source' });
         if (!res.ok) throw new Error(res.message);
-        const cut = res.message.lastIndexOf(';');
-        const video = await openVideo(await window.speedfx.fileUrl(res.message.slice(0, cut)));
-        await seek(video, Number(res.message.slice(cut + 1)));
+        const parts = res.message.split(';');
+        const [now, from, to] = parts.splice(-3).map(Number);
+        return { file: parts.join(';'), now, from, to };
+    }
+    $('shotGrab').onclick = guard(async () => {
+        say('Reading the shot…');
+        const { file, now } = await sourceClip();
+        const video = await openVideo(await window.speedfx.fileUrl(file));
+        await seek(video, now);
         shot = toCanvas($('tgtCanvas'), video, video.videoWidth, video.videoHeight);
         video.removeAttribute('src'); video.load();
         say('Shot taken');
         preview();
     });
+
+    // ---- Realism ----
+    let real = null;
+    // Frames from all over the clip, so the grade fits the whole of it; the one under the playhead is shown.
+    async function realShot() {
+        const { file, now, from, to } = await sourceClip();
+        const canvas = document.createElement('canvas'), frames = [];
+        let shown, still = false;
+        try {
+            const video = await openVideo(await window.speedfx.fileUrl(file));
+            for (const time of [now, ...[0.1, 0.3, 0.5, 0.7, 0.9].map(k => from + (to - from) * k)]) {
+                await seek(video, time);
+                if (!video.videoWidth) throw new Error('no picture');
+                const data = toCanvas(canvas, video, video.videoWidth, video.videoHeight);
+                shown = shown || data;
+                frames.push(data.data);
+            }
+            video.removeAttribute('src'); video.load();
+        } catch {
+            // A codec the panel cannot play, or a still picture: ask Resolve for the frame.
+            const res = await window.speedfx.still();
+            if (!res.ok) throw new Error(res.message);
+            const image = new Image();
+            const ready = once(image, 'load');
+            image.src = await window.speedfx.fileUrl(res.file) + '?' + Date.now();
+            await ready;
+            shown = toCanvas(canvas, image, image.naturalWidth, image.naturalHeight);
+            frames.length = 0; frames.push(shown.data);
+            still = true;
+        }
+        const pixels = new Uint8ClampedArray(frames.reduce((n, f) => n + f.length, 0));
+        frames.reduce((at, f) => { pixels.set(f, at); return at + f.length; }, 0);
+        real = { shown, stats: Grade.stats(pixels), still };
+    }
+    const realMap = () => Grade.realism(real.stats, num('realStrength') / 100);
+    function drawReal() {
+        if (!real) return;
+        const map = realMap(), { shown } = real;
+        const out = new ImageData(new Uint8ClampedArray(shown.data), shown.width, shown.height);
+        for (let i = 0; i < out.data.length; i += 4) {
+            const [r, g, b] = map(out.data[i] / 255, out.data[i + 1] / 255, out.data[i + 2] / 255);
+            out.data[i] = r * 255; out.data[i + 1] = g * 255; out.data[i + 2] = b * 255;
+        }
+        for (const [id, data] of [['realBefore', shown], ['realAfter', out]]) {
+            $(id).width = data.width; $(id).height = data.height;
+            $(id).getContext('2d').putImageData(data, 0, 0);
+        }
+        $('realBox').hidden = false;
+    }
+    const realNote = () => real.still ? ' (the panel cannot play this file: analysed the frame from Resolve, with any grade already on it)' : '';
+    $('realShow').onclick = guard(async () => {
+        say('Analysing the clip…');
+        await realShot();
+        drawReal();
+        say('Left: original, right: Realism' + realNote());
+    });
+    $('realApply').onclick = guard(async () => {
+        const strength = num('realStrength');
+        if (!strength) throw new Error('Strength is 0: nothing to apply');
+        say('Analysing the clip…');
+        // Always read again: the playhead may have moved since the preview.
+        await realShot();
+        drawReal();
+        say('Saving the grade…');
+        const res = await window.speedfx.grade({ cube: Grade.cube(realMap()), name: 'Realism', all: $('realAll').checked });
+        say(res.message + (res.ok ? realNote() : ''), !res.ok);
+    });
+    $('realStrength').oninput = drawReal;
+    $('realSplit').oninput = () => { $('realAfter').style.clipPath = `inset(0 0 0 ${$('realSplit').value}%)`; };
     $('gradeStrength').onchange = guard(async () => preview());
     // Shows the shot under the playhead with the look, then applies it.
     $('lookTeal').onclick = guard(async () => {

@@ -82,6 +82,8 @@
   .compare { position:relative; margin:10px 0; line-height:0; }
   .compare img { width:100%; border-radius:10px; }
   .compare img + img { position:absolute; inset:0; }
+  .compare canvas { display:block; width:100%; border-radius:8px; }
+  .compare canvas + canvas { position:absolute; inset:0; clip-path:inset(0 0 0 50%); }
   #pointTime, #pointFrame { width:74px; } #pointSpeed { width:64px; }
   #graph { display:block; width:100%; height:300px; background:#0c0c0d; border:1px solid #1f1f22; border-radius:12px; cursor:crosshair; margin-bottom:10px; }
   #status { min-height:18px; color:#c9c9ce; text-align:center; margin-bottom:8px; }
@@ -331,6 +333,15 @@
   </div>
 
   <div class="page" id="color" hidden>
+    <section class="card">
+      <h3>Realism<span>game footage → camera footage, clip under the playhead</span></h3>
+      <div class="row"><button id="realApply" class="primary">Realism</button><button id="realShow">Preview</button><label>Strength <input type="range" id="realStrength" min="0" max="100" value="80"></label><label><input type="checkbox" id="realAll"> every clip</label></div>
+      <div id="realBox" hidden>
+        <div class="compare"><canvas id="realBefore"></canvas><canvas id="realAfter"></canvas></div>
+        <label>Original <input type="range" id="realSplit" min="0" max="100" value="50"> Realism</label>
+      </div>
+      <small>Reads frames of the clip and builds its own grade: soft highlights, camera blacks, calmer greens and blues. It goes into a new colour version and the PowerGrade album "SpeedFX". "Every clip" uses the grade of this one clip.</small>
+    </section>
     <section class="card">
       <h3>Looks<span>one click, clip under the playhead</span></h3>
       <div class="row"><button id="lookTeal" class="primary">Teal and Orange</button></div>

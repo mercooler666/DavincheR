@@ -585,7 +585,10 @@ function actions.source()
     local fps = tonumber(timeline:GetSetting("timelineFrameRate"))
     local at = timecodeToFrame(timeline:GetCurrentTimecode(), fps) - item:GetStart()
     local sfps = tonumber(media:GetClipProperty("FPS")) or fps
-    return media:GetClipProperty("File Path") .. ";" .. ((item:GetSourceStartFrame() + at * sfps / fps) / sfps)
+    local first = item:GetSourceStartFrame()
+    -- file; the playhead, the start and the end of the clip in seconds of that file
+    return table.concat({ media:GetClipProperty("File Path"), (first + at * sfps / fps) / sfps, first / sfps,
+        (first + item:GetDuration() * sfps / fps) / sfps }, ";")
 end
 
 function actions.grade()
