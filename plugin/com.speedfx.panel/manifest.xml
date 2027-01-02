@@ -4,7 +4,7 @@
         <Id>com.speedfx.panel</Id>
         <Name>DavincheR</Name>
         <Version>3.0</Version>
-        <Description>Speed ramps, zoom and shake edits, transitions</Description>
+        <Description>Speed ramps, beat edits, film looks and the one-button Symbiote edit</Description>
         <FilePath>main.js</FilePath>
     </Plugin>
 </BlackmagicDesign>

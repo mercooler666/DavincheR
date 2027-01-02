@@ -41,8 +41,8 @@ local function sourceOf(tool)
 end
 
 -- Order of our nodes in the chain; each feeds the next one that exists, the last feeds MediaOut1.
-local CHAIN = { "SpeedFX_Denoise", REMAP, "SpeedFX_Deflicker", "SpeedFX_Deblur", "SpeedFX_Blur", "SpeedFX_DoF", MOTION, GLITCH, FLASH,
-    "SpeedFX_Upscale", "SpeedFX_Sharpen" }
+local CHAIN = { "SpeedFX_Speed", "SpeedFX_Ink", "SpeedFX_Glow", "SpeedFX_Denoise", REMAP, "SpeedFX_Deflicker", "SpeedFX_Deblur", "SpeedFX_Blur", "SpeedFX_DoF", MOTION, GLITCH, FLASH,
+    "SpeedFX_Upscale", "SpeedFX_Sharpen", "SpeedFX_VHS" }
 
 local function consumerOf(comp, name)
     local found = false
@@ -67,7 +67,13 @@ local function remove(comp, name)
     local node = comp:FindTool(name)
     if not node then return false end
     local first = name == GLITCH and comp:FindTool("SpeedFX_GlitchJitter") or node
-    feed(consumerOf(comp, name), first:FindMainInput(1):GetConnectedOutput():GetTool())
+    local source = first:FindMainInput(1):GetConnectedOutput():GetTool()
+    local taken = false
+    for _, input in pairs(node:FindMainOutput(1):GetConnectedInputs() or {}) do
+        input:GetTool():ConnectInput(input:GetAttrs().INPS_ID, source)
+        taken = true
+    end
+    if not taken then feed(consumerOf(comp, name), source) end
     node:Delete()
     if name == GLITCH then
         for _, part in ipairs(GLITCH_PARTS) do
@@ -205,7 +211,8 @@ function actions.motion(hits)
                     beat = 1e9 -- nothing moves before the first hit
                     for _, h in ipairs(hits) do if h <= sec + 1e-6 then beat = math.max(0, sec - h) end end
                 end
-                size, dx, dy, angle = effect(t, sec, beat, REQ.intensity)
+                local rate = REQ.anim or 1
+                size, dx, dy, angle = effect(t, sec * rate, beat * rate, REQ.intensity)
             end
             node:SetInput("Size", size, s + i)
             node:SetInput("Angle", angle, s + i)
@@ -231,6 +238,103 @@ local function flash(comp, frames)
     end
     node:SetInput("Gain", 1, s + frames + 1)
     need(node:GetInput("Gain", s) > 1.5, "Flash keyframes were not written")
+end
+
+-- The graphic look of the Symbiote edit: calm grey, or black / red / white ink, optionally only on the nearest subject,
+-- which Resolve's depth map finds by itself. The rest of the frame stays transparent, with a white rim around the subject.
+local function ink(comp, shot)
+    -- A Custom Tool's picture input is "Image1", so insertBefore (which connects "Input") does not fit.
+    local consumer = consumerOf(comp, "SpeedFX_Ink")
+    local source = sourceOf(consumer)
+    local node = need(comp:AddTool("Custom", -32768, -32768), "Cannot create the ink node")
+    node:SetAttrs({ TOOLS_Name = "SpeedFX_Ink" })
+    node:ConnectInput("Image1", source)
+    feed(consumer, node)
+    local function set(name, value) node:SetInput(name, value) end
+    if shot.style == "calm" then
+        set("Intermediate1", "(0.299*r1+0.587*g1+0.114*b1-0.5)*1.1+0.54")
+        for _, channel in ipairs({ "Red", "Green", "Blue" }) do set(channel .. "Expression", "i1") end
+        set("AlphaExpression", "1")
+        return
+    end
+    set("NumberIn1", shot.lo)
+    set("NumberIn2", shot.hi)
+    set("Intermediate1", "0.299*r1+0.587*g1+0.114*b1+rand(-0.04,0.04)")
+    local function tone(dark, red, light)
+        return "if(i1<n1," .. dark .. ",if(i1<n2," .. red .. "," .. light .. "))"
+    end
+    local r, g, b = tone(0.02, 0.72, 0.95), tone(0.01, 0.03, 0.93), tone(0.02, 0.06, 0.92)
+    if shot.style == "card" or (shot.style == "cut" and shot.alpha) then
+        -- The matte: the footage's own alpha if it has one, else Resolve's depth map, else the whole frame.
+        local matte = "1"
+        if shot.alpha then matte = "a1"
+        elseif shot.cut then
+            local depth = need(comp:AddTool("ofx.com.blackmagicdesign.resolvefx.DepthMap", -32768, -32768), "This Resolve has no Depth Map")
+            depth:ConnectInput("Source", source)
+            node:ConnectInput("Image2", depth)
+            set("NumberIn3", REQ.cutAt or 0.2)
+            set("NumberIn4", (REQ.cutAt or 0.2) + (REQ.soft or 0.12))
+            matte = "min(1,max(0,(r2-n3)/(n4-n3)))"
+        end
+        set("Intermediate2", matte)
+        -- Black and white halftone: the share of white in each cell follows the brightness. sin() counts degrees here.
+        -- x and y run over the source picture, which is scaled up until it fills the frame.
+        local scale = math.max(REQ.width / shot.w, REQ.height / shot.h)
+        set("NumberIn5", 360 * shot.w * scale / REQ.dot)
+        set("NumberIn6", 360 * shot.h * scale / REQ.dot)
+        set("Intermediate3", "if((i1-n1)/(n2-n1)>sin(x*n5)*sin(y*n6)*0.5+0.5,0.97,0.015)")
+        -- The picture fades out where the card's text stands (the card is shifted right, or up in a tall frame).
+        local fade = "1"
+        if shot.style == "card" and REQ.clear then
+            fade = REQ.height > REQ.width and "min(1,max(0,(y-0.1)/0.16))" or "min(1,max(0,(x-0.14)/0.24))"
+        end
+        set("Intermediate4", fade)
+        for _, channel in ipairs({ "Red", "Green", "Blue" }) do set(channel .. "Expression", "if(i2<0.5,i3*0.14,i3*i2)*i4") end
+        set("AlphaExpression", "if(i2<0.5," .. (shot.alpha and "0" or tostring(REQ.outside or 0.16)) .. ",i2)*i4")
+        return
+    end
+    if shot.style ~= "cut" then
+        set("RedExpression", r) set("GreenExpression", g) set("BlueExpression", b) set("AlphaExpression", "1")
+        return
+    end
+    local depth = need(comp:AddTool("ofx.com.blackmagicdesign.resolvefx.DepthMap", -32768, -32768), "This Resolve has no Depth Map")
+    depth:ConnectInput("Source", source)
+    node:ConnectInput("Image2", depth)
+    -- The map is dark far away and bright close by.
+    set("NumberIn3", REQ.cutAt or 0.2)
+    set("NumberIn4", (REQ.cutAt or 0.2) + (REQ.soft or 0.12))
+    set("Intermediate2", "min(1,max(0,(r2-n3)/(n4-n3)))")
+    set("Intermediate3", "min(1,max(0,(max(max(getr2b(x-0.004,y),getr2b(x+0.004,y)),max(getr2b(x,y-0.007),getr2b(x,y+0.007)))-n3)/(n4-n3)))")
+    -- Behind the subject a faint red print of the footage stays, so a shot with nothing close is never empty.
+    local function outside(rim, dark, mid, light)
+        return "if(i2<0.5,if(i3>0.5," .. rim .. ",if(i1<n1," .. dark .. ",if(i1<n2," .. mid .. "," .. light .. "))),"
+    end
+    set("RedExpression", outside(0.95, 0, 0.12, 0.3) .. r .. ")")
+    set("GreenExpression", outside(0.93, 0, 0, 0.015) .. g .. ")")
+    set("BlueExpression", outside(0.92, 0, 0.008, 0.03) .. b .. ")")
+    set("AlphaExpression", "if(i2<0.5,if(i3>0.5,1," .. math.min(1, (REQ.outside or 0.16) * 2.5) .. "),1)")
+end
+
+-- Resolve counts Pan and Tilt in the clip's own fitted picture, not in timeline pixels. x, y are the wanted shift on screen.
+local function move(clip, media, x, y)
+    local w, h = tostring(media:GetClipProperty("Resolution")):match("(%d+)x(%d+)")
+    if not w then return end
+    local fit = math.min(REQ.width / w, REQ.height / h)
+    clip:SetProperty("Pan", x * REQ.width / (w * fit))
+    clip:SetProperty("Tilt", y * REQ.height / (h * fit))
+end
+
+-- Slow motion inside the clip. Faster than 100% would run out of frames and freeze, so it is not offered.
+local function slow(comp, speed)
+    local node = insertBefore(comp, consumerOf(comp, "SpeedFX_Speed"), "TimeSpeed", "SpeedFX_Speed")
+    node:SetInput("Speed", speed)
+end
+
+local function softGlow(comp, gain, radius)
+    local node = insertBefore(comp, consumerOf(comp, "SpeedFX_Glow"), "SoftGlow", "SpeedFX_Glow")
+    node:SetInput("Threshold", 0.35)
+    node:SetInput("Gain", gain)
+    node:SetInput("XGlowSize", radius or 18)
 end
 
 -- Jitter and red/blue split over the first frames of the clip.
@@ -918,17 +1022,24 @@ function actions.build()
     say("Importing media")
     local clips = {}
     for _, shot in ipairs(REQ.shots) do clips[shot.path] = clips[shot.path] or mediaClip(shot.path) end
-    local music = mediaClip(REQ.music)
+    local music = REQ.music and REQ.music ~= "" and mediaClip(REQ.music)
 
-    timeline = need(pool:CreateEmptyTimeline(REQ.name), "Cannot create a timeline")
-    project:SetCurrentTimeline(timeline)
-    timeline:SetSetting("useCustomSettings", "1")
-    timeline:SetSetting("timelineResolutionWidth", tostring(REQ.width))
-    timeline:SetSetting("timelineResolutionHeight", tostring(REQ.height))
-    timeline:SetSetting("timelineFrameRate", tostring(REQ.fps))
-    need(tonumber(timeline:GetSetting("timelineFrameRate")) == REQ.fps, "Cannot set the timeline frame rate")
-    local origin = timeline:GetStartFrame()
+    -- into: an existing timeline to build on, above its own tracks and from one frame on it.
+    if REQ.into then
+        timeline = REQ.into
+    else
+        timeline = need(pool:CreateEmptyTimeline(REQ.name), "Cannot create a timeline")
+        project:SetCurrentTimeline(timeline)
+        timeline:SetSetting("useCustomSettings", "1")
+        timeline:SetSetting("timelineResolutionWidth", tostring(REQ.width))
+        timeline:SetSetting("timelineResolutionHeight", tostring(REQ.height))
+        timeline:SetSetting("timelineFrameRate", tostring(REQ.fps))
+        need(tonumber(timeline:GetSetting("timelineFrameRate")) == REQ.fps, "Cannot set the timeline frame rate")
+    end
+    local origin = REQ.spot or timeline:GetStartFrame()
 
+    local track = (REQ.base or 0) + (REQ.track or 1)
+    while timeline:GetTrackCount("video") < track do need(timeline:AddTrack("video"), "Cannot add a video track") end
     local items = {}
     for k, shot in ipairs(REQ.shots) do
         say("Placing clip " .. k .. "/" .. #REQ.shots)
@@ -937,50 +1048,60 @@ function actions.build()
         local first = math.floor(shot.t * fps + 0.5)
         local added = pool:AppendToTimeline({ { mediaPoolItem = clip, startFrame = first,
             endFrame = first + math.ceil(shot.len * fps / REQ.fps - 0.001), recordFrame = origin + shot.at,
-            trackIndex = 1, mediaType = 1 } })
+            trackIndex = track, mediaType = 1 } })
         items[k] = need(added and added[1], "Cannot place clip " .. k)
         items[k]:SetProperty("ZoomX", shot.zoom)
         items[k]:SetProperty("ZoomY", shot.zoom)
+        -- Makes room for the card beside the subject.
+        if shot.pan or shot.tilt then move(items[k], clip, shot.pan or 0, shot.tilt or 0) end
     end
 
-    local musicFps = tonumber(music:GetClipProperty("FPS")) or REQ.fps
-    local first = math.floor(REQ.musicStart * musicFps + 0.5)
-    need(pool:AppendToTimeline({ { mediaPoolItem = music, startFrame = first,
-        endFrame = first + math.floor(REQ.frames / REQ.fps * musicFps), recordFrame = origin,
-        trackIndex = 1, mediaType = 2 } }), "Cannot place the music")
+    if music then
+        local musicFps = tonumber(music:GetClipProperty("FPS")) or REQ.fps
+        local first = math.floor(REQ.musicStart * musicFps + 0.5)
+        need(pool:AppendToTimeline({ { mediaPoolItem = music, startFrame = first,
+            endFrame = first + math.floor(REQ.frames / REQ.fps * musicFps), recordFrame = origin,
+            trackIndex = 1, mediaType = 2 } }), "Cannot place the music")
+    end
 
-    local failed = 0
+    local failed, why = 0, nil
+    local function try(f)
+        local ok, err = pcall(f)
+        if not ok then failed, why = failed + 1, why or tostring(err) end
+    end
     for k, shot in ipairs(REQ.shots) do
         item = items[k]
         if shot.curve > 0 or shot.effect ~= "" then say("Animating clip " .. k .. "/" .. #REQ.shots) end
         if shot.curve > 0 then
             REQ.positions, REQ.smooth = REQ.curves[shot.curve], true
-            if not pcall(actions.remap) then failed = failed + 1 end
+            try(actions.remap)
         end
         if shot.effect ~= "" then
             REQ.effect, REQ.fromPlayhead = shot.effect, false
-            if not pcall(actions.motion) then failed = failed + 1 end
+            try(function() actions.motion(shot.hits or nil) end)
         end
     end
 
     for k, shot in ipairs(REQ.shots) do
-        if shot.glitch > 0 or shot.flash > 0 then
+        if shot.glitch > 0 or shot.flash > 0 or shot.style then
             say("Adding hits " .. k .. "/" .. #REQ.shots)
-            local ok = pcall(function()
+            try(function()
                 item = items[k]
                 local comp = getComp(true)
                 comp:Lock()
                 local done, err = pcall(function()
+                    if shot.speed and shot.speed < 1 then slow(comp, shot.speed) end
+                    if shot.style then ink(comp, shot) end
+                    if shot.glow and shot.glow > 0 then softGlow(comp, shot.glow, REQ.radius) end
                     if shot.glitch > 0 then glitch(comp, shot.glitch) end
                     if shot.flash > 0 then flash(comp, shot.flash) end
                 end)
                 comp:Unlock()
                 if not done then error(err, 0) end
             end)
-            if not ok then failed = failed + 1 end
         end
         item = items[k]
-        if not pcall(commit) then failed = failed + 1 end
+        try(commit)
         -- The look is a plain CDL on the Color page, so it can be changed by hand.
         if shot.cdl and not items[k]:SetCDL(shot.cdl) then failed = failed + 1 end
     end
@@ -995,7 +1116,7 @@ function actions.build()
     end
 
     local message = "Timeline " .. REQ.name .. " ready"
-    if failed + missed > 0 then message = message .. " (" .. failed .. " effects, " .. missed .. " transitions failed)" end
+    if failed + missed > 0 then message = message .. " (" .. failed .. " effects, " .. missed .. " transitions failed" .. (why and ": " .. why or "") .. ")" end
 
     if REQ.render then
         say("Rendering")
@@ -1017,6 +1138,225 @@ function actions.build()
         message = message .. ". Saved " .. REQ.render.dir .. "/" .. REQ.render.name .. ".mp4"
     end
     return message
+end
+
+-- ---- Symbiote edit ----
+-- The clips of the open timeline that come from video files, and the first other sound on it.
+function actions.symClips()
+    local current = need(project:GetCurrentTimeline(), "Open a timeline first")
+    local redirected
+    -- Pressing the button again while its own result is open must cut the footage, not the previous cut.
+    if current:GetName():find("^DavincheR Symbiote") then
+        local source
+        for i = 1, project:GetTimelineCount() do
+            local other = project:GetTimelineByIndex(i)
+            if other:GetUniqueId() == REQ.source then source = other end
+        end
+        need(source, "Open the timeline with your footage first")
+        -- A one-shot copy runs on the same clock: the playhead just moved there says which shot is meant.
+        if current:GetName():find("^DavincheR Symbiote in ") and REQ.scope ~= "all" then
+            local at = current:GetCurrentTimecode()
+            project:SetCurrentTimeline(source)
+            source:SetCurrentTimecode(at)
+            redirected = true
+        end
+        current = source
+    end
+    local fps = tonumber(current:GetSetting("timelineFrameRate"))
+    local only, from, to
+    if REQ.scope and REQ.scope ~= "all" then
+        project:SetCurrentTimeline(current)
+        for _, picked in ipairs(REQ.scope == "clip" and not redirected and current.GetSelectedClips and current:GetSelectedClips() or {}) do
+            local info = picked:GetTrackTypeAndIndex()
+            if info and info[1] == "video" then only = picked break end
+        end
+        only = need(only or current:GetCurrentVideoItem(), "Put the playhead on the shot")
+        from, to = only:GetStart(), only:GetStart() + only:GetDuration()
+        if REQ.scope == "playhead" then
+            local at = timecodeToFrame(current:GetCurrentTimecode(), fps)
+            need(at >= from and at < to, "Put the playhead on the shot")
+            from, to = at, math.min(to, at + math.floor(REQ.seconds * fps + 0.5))
+        end
+        need((to - from) / fps <= 60, "The shot is longer than 60 s: cut it, or take it from the playhead")
+        need((to - from) / fps >= 0.5, "The shot is shorter than half a second")
+    end
+    local clips, seen = {}, {}
+    for track = 1, current:GetTrackCount("video") do
+        for _, clip in ipairs(current:GetItemListInTrack("video", track) or {}) do
+            local media = clip:GetMediaPoolItem()
+            local path = media and media:GetClipProperty("File Path") or ""
+            local w, h = tostring(media and media:GetClipProperty("Resolution") or ""):match("(%d+)x(%d+)")
+            if (not only or clip:GetUniqueId() == only:GetUniqueId())
+                and path ~= "" and w and media:GetClipProperty("Type") ~= "Still" and not path:find("[/\\]back_%[") then
+                local sfps = tonumber(media:GetClipProperty("FPS")) or fps
+                seen[path] = true
+                local alpha = media:GetClipProperty("Alpha mode")
+                local skip = only and (from - clip:GetStart()) / fps or 0
+                local length = only and (to - from) / fps or clip:GetDuration() / fps
+                clips[#clips + 1] = { at = clip:GetStart(), line = table.concat({ path, clip:GetSourceStartFrame() / sfps + skip, length, w, h,
+                    (alpha ~= "" and alpha ~= "None") and 1 or 0 }, "*") }
+            end
+        end
+    end
+    table.sort(clips, function(a, b) return a.at < b.at end)
+    for k, clip in ipairs(clips) do clips[k] = clip.line end
+    local audio = ""
+    for track = 1, current:GetTrackCount("audio") do
+        for _, clip in ipairs(current:GetItemListInTrack("audio", track) or {}) do
+            local media = clip:GetMediaPoolItem()
+            local path = media and media:GetClipProperty("File Path") or ""
+            if audio == "" and path ~= "" and not seen[path] then audio = path end
+        end
+    end
+    return table.concat({ fps, current:GetSetting("timelineResolutionWidth"), current:GetSetting("timelineResolutionHeight") }, "*")
+        .. "?" .. table.concat(clips, "|") .. "?" .. audio .. "?" .. current:GetUniqueId()
+        .. "?" .. (only and (from .. "*" .. (to - from)) or "")
+end
+
+-- A Text+ of exactly this length on a track of the edit. Resolve cannot place a title there directly, so it is made on a
+-- timeline of its own and that timeline is appended: Resolve lays its title down as an ordinary clip.
+local TITLES = {
+    title = { track = 2, y = 0.8, size = 0.25, fit = 2.0, color = { 0.88, 0.05, 0.08 } },
+    about = { track = 3, y = 0.52, size = 0.032, fit = 1.4, color = { 0.95, 0.93, 0.92 }, font = "Arial", style = "Bold" },
+    hook = { track = 5, y = 0.18, size = 0.1, fit = 1.5, color = { 1, 1, 1 } },
+    icon = { track = 2 }, -- painted by the panel
+    name = { track = 3, y = 0.56, tallY = 0.25, size = 0.072, fit = 0.75, color = { 0.93, 0.07, 0.09 }, left = true },
+    desc = { track = 4, y = 0.44, tallY = 0.17, size = 0.026, fit = 0.86, color = { 0.95, 0.94, 0.93 }, font = "Bahnschrift", left = true },
+}
+local function addTitle(pool, main, folder, title, name)
+    local look = TITLES[title.kind]
+    local tall = REQ.height > REQ.width
+    pool:SetCurrentFolder(folder)
+    local helper = need(pool:CreateEmptyTimeline(name), "Cannot create a title")
+    project:SetCurrentTimeline(helper)
+    -- Same frame rate as the edit, so title frames and edit frames are the same thing.
+    helper:SetSetting("useCustomSettings", "1")
+    helper:SetSetting("timelineResolutionWidth", tostring(REQ.width))
+    helper:SetSetting("timelineResolutionHeight", tostring(REQ.height))
+    helper:SetSetting("timelineFrameRate", tostring(REQ.fps))
+    local made = need(helper:InsertFusionTitleIntoTimeline("Text+"), "Cannot insert a Text+ title")
+    local text = need(made:GetFusionCompByIndex(1):FindTool("Template"), "The title has no text node")
+    text:SetInput("Font", look.font or REQ.font)
+    text:SetInput("Style", look.style or "Regular")
+    text:SetInput("StyledText", title.text)
+    -- The longest line must still fit the width of the frame.
+    local longest = 1
+    for line in title.text:gmatch("[^\n]+") do longest = math.max(longest, select(2, line:gsub("[^\128-\191]", ""))) end
+    text:SetInput("Size", math.min(look.size, look.fit / longest))
+    text:SetInput("Red1", look.color[1])
+    text:SetInput("Green1", look.color[2])
+    text:SetInput("Blue1", look.color[3])
+    if look.left then
+        text:SetInput("HorizontalLeftCenterRight", -1)
+        text:SetInput("VerticalTopCenterBottom", 1)
+        text:SetInput("Center", { tall and 0.08 or 0.06, tall and look.tallY or look.y })
+        if tall then text:SetInput("Size", math.min(look.size * 1.7, look.fit * 1.25 / longest)) end
+    else
+        text:SetInput("Center", { 0.5, look.y })
+    end
+    text:SetInput("Enabled3", 1) -- a soft shadow, so the text reads over bright footage
+    if look.left then
+        item = made
+        pcall(function()
+            local comp = getComp(false)
+            comp:Lock()
+            local ok, err = pcall(function()
+                local typed = math.max(2, math.min(title.len - 1, math.floor(#title.text * (title.kind == "name" and 1.5 or 0.35) / (REQ.anim or 1))))
+                text:AddModifier("End", "BezierSpline")
+                text:SetInput("End", 0, 0)
+                text:SetInput("End", 1, typed)
+                if title.kind == "name" and REQ.glitch > 0 then glitch(comp, math.min(title.len - 2, math.floor(REQ.fps * 0.4 * REQ.glitch / (REQ.anim or 1)))) end
+            end)
+            comp:Unlock()
+            if not ok then error(err, 0) end
+            commit()
+        end)
+    end
+    local item
+    for _, clip in ipairs(folder:GetClipList()) do if clip:GetName() == name then item = clip end end
+    project:SetCurrentTimeline(main)
+    local before = #(main:GetItemListInTrack("video", look.track) or {})
+    pool:AppendToTimeline({ { mediaPoolItem = need(item, "Cannot find the title"), startFrame = 0, endFrame = title.len,
+        trackIndex = look.track, recordFrame = (REQ.spot or main:GetStartFrame()) + title.at } })
+    local placed = #(main:GetItemListInTrack("video", look.track) or {}) > before
+    pool:DeleteTimelines({ helper })
+    return placed
+end
+
+-- Tracks from the bottom: painted background, big title, description, the footage, the opening line. A cut-out subject
+-- stands in front of the texts; footage that fills the frame goes under them.
+-- One shot only: a copy of the user's timeline, where the layers go on new tracks over that shot. The rest of the video
+-- and its sound stay as they are.
+local function copyOfSource()
+    local source
+    for i = 1, project:GetTimelineCount() do
+        local other = project:GetTimelineByIndex(i)
+        if other:GetUniqueId() == REQ.source then source = other end
+    end
+    need(source, "Your timeline is gone")
+    project:SetCurrentTimeline(source)
+    REQ.playhead = source:GetCurrentTimecode()
+    local copy = need(source:DuplicateTimeline("DavincheR Symbiote in " .. source:GetName() .. " " .. os.date("%H%M%S")), "Cannot copy your timeline")
+    project:SetCurrentTimeline(copy)
+    return copy
+end
+
+function actions.symbiote()
+    resolve:OpenPage("edit")
+    local pool = project:GetMediaPool()
+    local root = pool:GetRootFolder()
+    local names = { "Background", "Title", "Description", "Subject", "Opening line" }
+    REQ.track = 4
+    if REQ.card then
+        names = { "Background", "Subject", "Icon", "Name", "Description" }
+        REQ.track, TITLES.icon.track, TITLES.name.track, TITLES.desc.track = 2, 3, 4, 5
+    elseif not REQ.cut then
+        names = { "Background", "Footage", "Title", "Description", "Opening line" }
+        REQ.track, TITLES.title.track, TITLES.about.track = 2, 3, 4
+    end
+    if REQ.spot then
+        REQ.into = copyOfSource()
+        REQ.base = REQ.into:GetTrackCount("video")
+        for _, look in pairs(TITLES) do if look.track then look.track = look.track + REQ.base end end
+    end
+    local base = REQ.base or 0
+    local message = actions.build()
+    local main = timeline
+    while main:GetTrackCount("video") < base + 5 do need(main:AddTrack("video"), "Cannot add a video track") end
+    for track, name in ipairs(names) do
+        main:SetTrackName("video", base + track, name)
+    end
+
+    say("Adding the background")
+    local folder
+    for _, sub in ipairs(root:GetSubFolderList()) do if sub:GetName() == "DavincheR" then folder = sub end end
+    folder = folder or need(pool:AddSubFolder(root, "DavincheR"), "Cannot add a media pool folder")
+    pool:SetCurrentFolder(folder)
+    -- Layers painted by the panel: picture sequences, which Resolve places to the frame (single stills it does not).
+    local function layer(dir, track, what)
+        local seq = pool:ImportMedia({ { FilePath = native(dir .. "/back_%05d.png"), StartIndex = 0, EndIndex = REQ.frames - 1 } })
+        seq = need(seq and seq[1], "Cannot import " .. what)
+        seq:SetClipProperty("FPS", tostring(REQ.fps))
+        local placed = pool:AppendToTimeline({ { mediaPoolItem = seq, startFrame = 0, endFrame = REQ.frames, trackIndex = track,
+            recordFrame = REQ.spot or main:GetStartFrame(), mediaType = 1 } })
+        need(placed and placed[1], "Cannot place " .. what)
+    end
+    layer(REQ.background, base + 1, "the background")
+    if REQ.iconLayer and REQ.iconLayer ~= "" then layer(REQ.iconLayer, TITLES.icon.track, "the icons") end
+
+    local lost = 0
+    for k, title in ipairs(REQ.titles) do
+        say("Writing text " .. k .. "/" .. #REQ.titles)
+        local ok, done
+        ok, done = pcall(addTitle, pool, main, folder, title, "Symbiote text " .. os.time() .. " " .. k)
+        if not ok or not done then lost = lost + 1 end
+    end
+    project:SetCurrentTimeline(main)
+    pool:SetCurrentFolder(root)
+    main:SetCurrentTimecode(REQ.playhead or main:GetStartTimecode())
+    local tail = (lost > 0 and (", " .. lost .. " text(s) failed") or "") .. ". Your own timeline is unchanged; edit the texts in the Inspector."
+    if REQ.spot then return "The shot is done in \"" .. main:GetName() .. "\"" .. tail end
+    return message .. tail
 end
 
 local ok, result = pcall(function()

@@ -58,6 +58,11 @@
   .grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:11px 18px; margin-bottom:12px; }
   .grid label { justify-content:space-between; }
   #looks { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px; margin-bottom:10px; }
+  #lookView { display:block; width:100%; height:auto; background:#000; border-radius:10px; margin-bottom:8px; }
+  .look.active { border-color:var(--accent); box-shadow:0 0 16px rgba(var(--rgb),.35); }
+  .full { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .full > span:first-child { width:130px; flex:none; }
+  .full input[type=range] { flex:1; width:auto; }
   .look { display:flex; flex-direction:column; gap:6px; align-items:stretch; padding:6px; border-radius:12px; }
   .look canvas { width:100%; aspect-ratio:16/9; height:auto; border-radius:8px; background:#000; }
   #refCanvas, #tgtCanvas, #outCanvas { width:100%; background:#000; border-radius:8px; }
@@ -82,11 +87,10 @@
     input[type=range] { max-width:100%; }
     select { max-width:100%; }
   }
-  .compare { position:relative; margin:10px 0; line-height:0; }
-  .compare img { width:100%; border-radius:10px; }
-  .compare img + img { position:absolute; inset:0; }
-  .compare canvas { display:block; width:100%; border-radius:8px; }
-  .compare canvas + canvas { position:absolute; inset:0; clip-path:inset(0 0 0 50%); }
+  .compare { position:relative; margin:10px 0; line-height:0; width:100%; aspect-ratio:16/9; background:#0c0c0d; border-radius:10px; overflow:hidden; }
+  .compare img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .compare img:not([src]) { visibility:hidden; }
+  .compare::after { content:''; position:absolute; top:0; bottom:0; left:var(--split, 50%); width:2px; margin-left:-1px; background:#fff; pointer-events:none; }
   #pointTime, #pointFrame { width:74px; } #pointSpeed { width:64px; }
   #graph { display:block; width:100%; height:300px; background:#0c0c0d; border:1px solid #1f1f22; border-radius:12px; cursor:crosshair; margin-bottom:10px; }
   #status { min-height:18px; color:#c9c9ce; text-align:center; margin-bottom:8px; }
@@ -140,6 +144,77 @@
   :root[data-theme=falcons] { --bg:#051426; --accent:#1f7ae0; --rgb:31,122,224; --hi:#4a9dff; --lo:#0057b8; --second:#ffd700; --on-accent:#fff; --card:10,40,74; --card2:6,22,44;
     --stripe:linear-gradient(90deg,#0057b8 0 50%,#ffd700 50%); }
   :root[data-theme=falcons] .logo b { background:linear-gradient(160deg,#fff176,#ffd700 55%,#f0b400); -webkit-background-clip:text; }
+
+  .knobs { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:16px; }
+  .knobs .full { min-width:0; margin-bottom:6px; gap:8px; }
+  .knobs .full > span:first-child { width:100px; }
+  .knobs input[type=range] { min-width:0; }
+  #symbiote [hidden] { display:none !important; }
+  .zoom { overflow:hidden; border-radius:10px; margin-bottom:8px; }
+  .zoom > * { margin:0 !important; transform-origin:0 0; }
+  #monitor .zoom { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .dragline { cursor:col-resize; touch-action:none; }
+  .dragline img { -webkit-user-drag:none; user-select:none; }
+  .modes { justify-content:center; margin-top:6px; }
+  .modes button { padding:4px 14px; }
+  .tile .demo { display:block; width:100%; height:auto; border-radius:7px; }
+  .tile.playing svg { display:none; }
+  #symView { display:block; width:100%; height:auto; background:#14161a; border-radius:10px; margin-bottom:10px; }
+  #symTexts, #symAbout, #symCards { width:100%; margin:6px 0 8px; background:#111113; color:var(--text); border:1px solid #2e2e2e; border-radius:10px; padding:8px 10px; font:700 13px Impact, sans-serif; letter-spacing:1px; resize:vertical; }
+  #symGo { font-size:16px; letter-spacing:3px; padding:12px 38px; }
+  @media (min-width: 1000px) {
+    #symbiote:not([hidden]) { max-width:1600px; display:grid; gap:10px; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); align-items:start; }
+    #symbiote > #status { grid-column:1 / -1; margin:0; }
+    #symbiote > .card { margin:0; }
+    #symView { max-height:calc(100vh - 290px); object-fit:contain; }
+  }
+  /* A wide window: the header takes one line and pages do not stretch across the whole screen. */
+  @media (min-width: 1000px) {
+    header { flex-direction:row; flex-wrap:wrap; justify-content:center; column-gap:18px; padding:10px 0 8px; }
+    .page:not(#color) { max-width:1100px; margin:0 auto; }
+    #manual:not([hidden]) { max-width:1600px; display:grid; gap:10px; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); align-items:start; }
+    #manual > #status { grid-column:1 / -1; margin:0; }
+    #manual > .card { grid-column:2; margin:0; }
+    #manual > .card:first-of-type { grid-column:1; grid-row:2 / span 3; }
+    /* A big preview takes the screen, the settings stand in a column on its right. */
+    #enhancer:not([hidden]), #blur:not([hidden]) { max-width:none; display:grid; gap:10px; grid-template-columns:minmax(0,1fr) clamp(360px, 27vw, 470px); grid-template-rows:repeat(5, auto) 1fr; align-items:start; }
+    #enhancer > .card, #blur > .card { grid-column:2; margin:0; }
+    #enhancer > .viewer, #blur > .viewer { grid-column:1; grid-row:2 / -1; }
+    #enhancer > #status, #blur > #status { grid-column:1 / -1; margin:0; }
+    .viewer .compare { max-height:calc(100vh - 292px); }
+  }
+  /* The Color tab fits the window: the clip on the left, styles and the reference on the right. */
+  @media (min-width: 1000px) and (min-height: 600px) {
+    body:has(#color:not([hidden])) { height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+    #color:not([hidden]) { flex:1; min-height:0; display:grid; gap:10px; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; }
+    #color > #status { grid-column:1 / -1; margin:0; }
+    #color .card { margin:0; min-height:0; }
+    #monitor { grid-column:1; grid-row:2 / 4; display:flex; flex-direction:column; }
+    #lookView { flex:1; min-height:0; object-fit:contain; }
+    #styles { grid-column:2; grid-row:2; display:flex; flex-direction:column; }
+    #looks { flex:1; min-height:0; grid-template-columns:repeat(4, minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); margin-bottom:6px; }
+    .look { min-height:0; gap:3px; padding:4px; overflow:hidden; font-size:11px; white-space:nowrap; text-overflow:ellipsis; }
+    .look canvas { flex:1; min-height:0; aspect-ratio:auto; object-fit:contain; }
+    #refCard { grid-column:2; grid-row:3; }
+    #refCard h3 { margin-bottom:6px; }
+    #refCard .row, #refCard .three { margin-bottom:5px; }
+    #refCard button { padding:5px 12px; }
+    #refCard .three canvas { height:clamp(44px, 10vh, 130px); object-fit:contain; }
+    #refCard > small { display:none; }
+    /* The three pictures take room only once there is something in them. */
+    #refCard .three:not(.filled) { display:none; }
+  }
+  /* A low window: more styles in a row and no explanations. */
+  @media (min-width: 1000px) and (min-height: 600px) and (max-height: 900px) {
+    header { padding:6px 0 4px; row-gap:4px; }
+    .logo { font-size:19px; }
+    #looks { grid-template-columns:repeat(5, minmax(0,1fr)); }
+    #styles > small, #monitor h3 span, #styles h3 span { display:none; }
+    .card { padding:10px; }
+    h3 { margin-bottom:6px; }
+    #monitor .row { margin-bottom:5px; }
+    #refCard .three canvas { height:8vh; }
+  }
 </style>
 </head>
 <body>
@@ -153,6 +228,7 @@
       <button class="tab" data-page="depth">Depth</button>
       <button class="tab" data-page="color">Color</button>
       <button class="tab" data-page="enhancer">Enhancer</button>
+      <button class="tab" data-page="symbiote">Symbiote</button>
     </div>
     <div class="version"><select id="theme" title="Colour theme"><option value="">DavincheR</option><option value="blueangels">Blue Angels</option><option value="thunderbirds">Thunderbirds</option><option value="falcons">Ukrainian Falcons</option></select> <span id="version"></span> <button id="narrow" title="Narrow window, to sit over the Inspector">Narrow</button><button id="checkUpdate">Check for updates</button> <button id="openUpdate" class="primary" hidden>Update now</button> <span id="updateText"></span> <label title="Install a new version by itself when the panel opens"><input type="checkbox" id="autoUpdate"> auto</label></div>
   </header>
@@ -304,17 +380,27 @@
   </div>
 
   <div class="page" id="blur" hidden>
+    <section class="card viewer">
+      <h3>Preview<span>frame at the playhead, before and after</span></h3>
+      <div id="mbBox">
+        <div class="compare"><img id="mbAfter" alt=""><img id="mbBefore" alt=""></div>
+        <div class="row"><label class="full">Before <input type="range" id="mbSplit" min="0" max="100" value="50"> After</label></div>
+      </div>
+      <div class="row"><button id="mbRefresh">Refresh frame</button></div>
+      <small id="mbNote">Open a timeline and put the playhead on a clip.</small>
+    </section>
     <section class="card">
       <h3>Motion blur<span>clip under playhead</span></h3>
       <div class="row"><label>Engine <select id="blurKind"><option value="rsmbpro">RSMB PRO</option><option value="rsmb">RSMB</option><option value="resolveblur">Resolve Motion Blur</option></select></label></div>
+      <label class="full rv"><span>Blur amount</span><input type="range" id="mbAmount" min="-1" max="3" step="0.01" value="0.5"><input type="number" data-for="mbAmount" min="-1" max="3" step="0.01"></label>
+      <div class="row rv"><small id="mbShutter"></small><button data-blur="0.25">90°</button><button data-blur="0.5">180°</button><button data-blur="0.75">270°</button><button data-blur="1">360°</button></div>
+      <label class="full rv"><span>Motion sensitivity</span><input type="range" id="mbSens" min="0" max="100" step="1" value="70"><input type="number" data-for="mbSens" min="0" max="100" step="1"></label>
+      <label class="full bm" hidden><span>Blur strength</span><input type="range" id="bmStrength" min="0" max="100" step="0.5" value="50"><input type="number" data-for="bmStrength" min="0" max="100" step="0.5"></label>
       <div class="grid">
-        <label class="rv">Blur amount <input type="range" id="mbAmount" min="-1" max="3" step="0.05" value="0.5"></label>
-        <label class="rv">Motion sensitivity <input type="range" id="mbSens" min="0" max="100" value="70"></label>
         <label class="rsmbOnly">Tracking <select id="mbTrack"><option value="0">track previous frame</option><option value="1">track next frame</option></select></label>
         <label class="rsmbOnly">GPU <input type="checkbox" id="mbGpu" checked></label>
-        <label class="bm" hidden>Blur strength <input type="range" id="bmStrength" min="0" max="100" value="50"></label>
       </div>
-      <div class="row"><button id="blurApply" class="primary">Apply</button><button id="blurRemove">Remove</button><label><input type="checkbox" id="blurAll"> every clip on the timeline</label></div>
+      <div class="row"><button id="blurApply" class="primary">Apply</button><button id="blurRemove">Remove</button><label title="Apply as soon as a slider is let go, so the Resolve viewer shows it"><input type="checkbox" id="blurLive"> live</label><label><input type="checkbox" id="blurAll"> every clip on the timeline</label></div>
       <small>RSMB blurs along the real motion in the picture. Negative amounts sharpen streaks that are already there.</small>
     </section>
   </div>
@@ -330,29 +416,26 @@
         <label>Blades <input type="number" id="blades" min="3" max="12" value="6"></label>
         <label>Focus peaking (preview) <input type="checkbox" id="peaking"></label>
       </div>
-      <div class="row"><button id="dofApply" class="primary">Apply</button><button id="dofRemove">Remove</button><label><input type="checkbox" id="dofAll"> every clip on the timeline</label></div>
+      <div class="row"><button id="dofApply" class="primary">Apply</button><button id="dofRemove">Remove</button><label title="Apply as soon as a slider is let go, so the Resolve viewer shows it"><input type="checkbox" id="depthLive"> live</label><label><input type="checkbox" id="dofAll"> every clip on the timeline</label></div>
       <small>Turn focus peaking off before the final render.</small>
     </section>
   </div>
 
   <div class="page" id="color" hidden>
-    <section class="card">
-      <h3>Realism<span>game footage → camera footage, clip under the playhead</span></h3>
-      <div class="row"><button id="realApply" class="primary">Realism</button><button id="realShow">Preview</button><label>Strength <input type="range" id="realStrength" min="0" max="100" value="100"></label><label><input type="checkbox" id="realAll"> every clip</label></div>
-      <div id="realBox" hidden>
-        <div class="compare"><canvas id="realBefore"></canvas><canvas id="realAfter"></canvas></div>
-        <label>Original <input type="range" id="realSplit" min="0" max="100" value="50"> Realism</label>
-      </div>
-      <small>Reads frames of the clip and builds its own grade: soft highlights, camera blacks, calmer greens and blues. It goes into a new colour version and the PowerGrade album "SpeedFX". "Every clip" uses the grade of this one clip.</small>
+    <section class="card" id="monitor">
+      <h3>Looks<span>clip under the playhead, live; nothing changes until Apply</span></h3>
+      <canvas id="lookView" width="960" height="540"></canvas>
+      <div class="row"><button id="lookPlay">Pause</button><input type="range" id="lookScrub" class="wide" step="0.01"></div>
+      <div class="row"><label>Original <input type="range" id="lookSplit" min="0" max="100" value="50"> Look</label><label>Strength <input type="range" id="lookStrength" min="0" max="100" value="80"> <b id="lookStrengthText">80</b></label></div>
+      <div class="row"><button id="lookApply" class="primary">Apply</button><label><input type="checkbox" id="lookAll"> every clip</label><button id="vhsOff">Remove VHS noise</button></div>
+      <small id="lookNote"></small>
     </section>
-    <section class="card">
-      <h3>Film looks<span>one click, clip under the playhead</span></h3>
-      <div class="row"><label>Strength <input type="range" id="lookStrength" min="0" max="100" value="80"></label><label><input type="checkbox" id="lookAll"> every clip</label><button id="lookPreview">Preview on my shot</button></div>
+    <section class="card" id="styles">
+      <h3>Styles<span>click to see it on your clip</span></h3>
       <div id="looks"></div>
-      <div class="row"><button id="lookTeal">Teal and Orange</button><button id="vhsOff">Remove VHS noise</button></div>
-      <small>Looks in the manner of these films, saved in the PowerGrade album "SpeedFX" and the LUT folder "SpeedFX". VHS looks also add tape noise to the clip; that part is not in the PowerGrade, and any other grade button takes it off.</small>
+      <small>Realism builds its grade from this clip; the others are in the manner of the films. Apply makes a new colour version and saves the PowerGrade in album "SpeedFX". VHS noise is shown approximately here; in Resolve it is a node on the clip, not part of the PowerGrade, and any other look takes it off.</small>
     </section>
-    <section class="card">
+    <section class="card" id="refCard">
       <h3>PowerGrade from a reference<span>picture or a frame of a video</span></h3>
       <div class="row"><button id="refPick">Choose picture or video…</button><span id="refName">none</span></div>
       <div class="row" id="refTimeRow" hidden><span>Frame</span><input type="range" id="refTime" class="wide" min="0" step="0.05" value="0"><span id="refTimeText"></span></div>
@@ -364,6 +447,15 @@
   </div>
 
   <div class="page" id="enhancer" hidden>
+    <section class="card viewer" id="nrView">
+      <h3>Preview<span>frame at the playhead, before and after</span></h3>
+      <div id="nrBox">
+        <div class="compare"><img id="nrAfter" alt=""><img id="nrBefore" alt=""></div>
+        <div class="row"><label class="full">Before <input type="range" id="nrSplit" min="0" max="100" value="50"> After</label></div>
+      </div>
+      <div class="row"><button id="nrShow" class="primary">Preview DLSS on this frame</button><button id="nrRefresh">Refresh frame</button></div>
+      <small id="nrNote">Open a timeline and put the playhead on a clip.</small>
+    </section>
     <section class="card">
       <h3>This computer</h3>
       <div id="gpuInfo"><small>checking…</small></div>
@@ -378,11 +470,6 @@
         <label>Skip black bars <input type="checkbox" id="nrBars"></label>
         <label>Quality <select id="nrQuality"><option value="max">maximum</option><option value="best">very high</option><option value="good">balanced</option></select></label>
         <label>Codec <select id="nrCodec"><option value="h264">H.264</option><option value="hevc">H.265</option></select></label>
-      </div>
-      <div class="row"><button id="nrShow">Preview this frame</button></div>
-      <div id="nrBox" hidden>
-        <div class="compare"><img id="nrAfter" alt="with DLSS"><img id="nrBefore" alt="original"></div>
-        <label>Original <input type="range" id="nrSplit" min="0" max="100" value="50"> DLSS</label>
       </div>
       <div class="row"><button id="dlssRun" class="primary">Run DLSS on the clip</button><button id="dlssTest">Test 2 s from playhead</button><button id="veSite">Get Visual Enhancer</button></div>
       <div class="row"><button id="presetPick">Preset from the app (optional)…</button><span id="presetName"></span><button id="presetClear" hidden>Clear</button></div>
@@ -402,6 +489,52 @@
       <div class="row"><label><input type="checkbox" id="fxAll"> every clip on the timeline</label></div>
     </section>
   </div>
+  <div class="page" id="symbiote" hidden>
+    <section class="card">
+      <h3>Symbiote edit<span>one button: the clips of your timeline become a new edit</span></h3>
+      <canvas id="symView" width="960" height="540"></canvas>
+      <div class="row"><label class="full">Original <input type="range" id="symSplit" min="0" max="100" value="0"> Edit</label></div>
+      <div class="row"><label>Apply to <select id="symScope"><option value="all">the whole timeline</option><option value="clip">only the clip under the playhead</option><option value="playhead">from the playhead, for Length</option></select></label></div>
+      <div class="row"><button id="symGo" class="primary">SYMBIOTE</button><span id="symStatus"></span></div>
+      <small>The preview is approximate: the real cut-out is made by Resolve's Depth Map.</small>
+    </section>
+    <section class="card">
+      <h3>Settings<span>the preview follows them</span></h3>
+      <div class="row"><label>Style <select id="symStyle"><option value="card">Symbiote card</option><option value="comic">Red comic</option></select></label><label>Font <select id="symFont"><option>Impact</option><option>Arial Black</option><option>Bahnschrift</option><option>Courier New</option></select></label></div>
+      <label class="full"><span>Length</span><input type="range" id="symSeconds" min="3" max="45" step="1" value="18"><b id="symSecondsText"></b></label>
+      <label class="full"><span>Blood glow</span><input type="range" id="symPower" min="40" max="150" value="100"></label>
+      <div class="row"><label>Pulse <select id="symPulse"><option value="mix">mixed</option><option value="zoom">zoom</option><option value="shake">shake</option><option value="off">off</option></select></label><label>on every <select id="symEvery"><option value="1">beat</option><option value="2">2nd beat</option><option value="4">4th beat</option></select></label></div>
+      <div class="knobs">
+        <label class="full"><span>Pulse strength</span><input type="range" id="symPulseAmt" min="0" max="200" value="100"></label>
+        <label class="full" title="Typing, glitches, flashes, dripping blood"><span>Animation speed</span><input type="range" id="symAnim" min="50" max="200" step="10" value="100"></label>
+      </div>
+      <div class="row"><label title="Only the nearest object stays; the rest becomes the red background"><input type="checkbox" id="symCut" checked> cut out the subject</label></div>
+      <div class="knobs">
+        <label class="full" title="Right: only what is very close stays"><span>Cut distance</span><input type="range" id="symCutAt" min="2" max="60" value="20"></label>
+        <label class="full"><span>Edge softness</span><input type="range" id="symSoft" min="2" max="40" value="12"></label>
+        <label class="full" title="How much of the cut-away background stays visible"><span>Background left</span><input type="range" id="symOutside" min="0" max="60" value="16"></label>
+      </div>
+      <div class="row"><button id="symPick">Music…</button><small id="symMusic"></small></div>
+      <div class="row"><label>BPM without music <input type="number" id="symBpm" min="60" max="200" value="130"></label></div>
+      <small class="symComic">Titles, one per line: the first opens the edit, the last ends it.</small>
+      <textarea id="symTexts" class="symComic" rows="5" spellcheck="false"></textarea>
+      <small class="symComic">Small text behind the subject (may be left empty).</small>
+      <textarea id="symAbout" class="symComic" rows="3" spellcheck="false"></textarea>
+      <div class="knobs symCard">
+      <label class="full symCard"><span>Shot length</span><input type="range" id="symShot" min="1.5" max="4.5" step="0.1" value="3.5"><b id="symShotText"></b></label>
+      <label class="full symCard"><span>Shot speed</span><input type="range" id="symSpeed" min="50" max="100" step="5" value="100"><b id="symSpeedText"></b></label>
+      <label class="full symCard"><span>Glow</span><input type="range" id="symGlow" min="0" max="150" value="60"></label>
+      <label class="full symCard"><span>Glow radius</span><input type="range" id="symRadius" min="4" max="60" value="18"></label>
+      <label class="full symCard" title="Left: more white. Right: more black."><span>Threshold</span><input type="range" id="symTone" min="-25" max="25" value="0"></label>
+      <label class="full symCard"><span>Glitch</span><input type="range" id="symGlitch" min="0" max="100" value="60"></label>
+      <label class="full symCard"><span>Halftone dot</span><input type="range" id="symDot" min="4" max="20" value="8"></label>
+      </div>
+      <div class="row symCard"><label><input type="checkbox" id="symClear" checked> keep blood off the text</label><button id="symIcons">Skill icons…</button><small id="symIconName"></small></div>
+      <small class="symCard">One card per shot: the name on the first line, the description under it, an empty line between cards.</small>
+      <textarea id="symCards" class="symCard" rows="7" spellcheck="false"></textarea>
+      <small>After building, every text is an ordinary Text+ clip: change it in the Inspector. Music already on your timeline is used by itself. Your timeline is not changed.</small>
+    </section>
+  </div>
   <script src="theme.js"></script>
   <script src="curve.js"></script>
   <script src="planner.js"></script>
@@ -411,6 +544,10 @@
 <script src="auto.js"></script>
   <script src="grade.js"></script>
   <script src="studio.js"></script>
+  <script src="looks.js"></script>
+  <script src="preview.js"></script>
+  <script src="scene.js"></script>
+  <script src="symbiote.js"></script>
   <script src="beatfilter.js"></script>
   <script src="beatmarks.js"></script>
 </body>

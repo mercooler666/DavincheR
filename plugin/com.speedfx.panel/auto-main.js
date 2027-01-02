@@ -13,6 +13,7 @@ const FILTERS = {
     reference: [{ name: 'Picture or video', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'mp4', 'mov', 'mkv', 'webm', 'm4v'] }],
     ve: [{ name: 'VE_CLI', extensions: ['exe'] }],
     preset: [{ name: 'Visual Enhancer preset', extensions: ['json'] }],
+    icon: [{ name: 'Picture', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp'] }],
     audio: [{ name: 'Audio', extensions: ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg'] }],
 };
 const CACHE_VERSION = 1;
@@ -49,7 +50,7 @@ function register(win, enqueue) {
     let job = null;
     ipcMain.handle('auto:pick', async (_e, kind) => {
         const res = await dialog.showOpenDialog(win, {
-            properties: kind === 'video' ? ['openFile', 'multiSelections'] : ['openFile'], filters: FILTERS[kind],
+            properties: kind === 'video' || kind === 'icon' ? ['openFile', 'multiSelections'] : ['openFile'], filters: FILTERS[kind],
         });
         return res.canceled ? [] : res.filePaths;
     });

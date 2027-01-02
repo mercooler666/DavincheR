@@ -1,66 +1,111 @@
+<div align="center">
+
 # DavincheR
 
-Панель для **DaVinci Resolve Studio** под вертикальные эдиты: кривая скорости, монтаж под бит, метки по битам, зумы и переходы, эффекты для Inspector, цвет по референсу, DLSS 5 NR.
+**One button. A full edit. Right inside DaVinci Resolve.**
 
-A workflow panel for DaVinci Resolve Studio: speed curves, beat-synced editing, transitions, Inspector effects, colour matching.
+Speed ramps, beat-synced cuts, film looks and the **Symbiote edit**, without a trip to After Effects.
 
-## Установка (Windows)
+[**Download ZIP**](https://github.com/mercooler666/DavincheR/archive/refs/heads/main.zip) · [Install](#install-windows) · [Releases](https://github.com/mercooler666/DavincheR/releases)
 
-Нужна **DaVinci Resolve Studio** (в бесплатной версии панели Workflow Integration не работают). Проверено на Resolve Studio 21.1.1.
+<img src="docs/demo.gif" width="720" alt="A Symbiote card edit built by DavincheR from racing footage">
 
-1. [Скачать ZIP](https://github.com/mercooler666/DavincheR/archive/refs/heads/main.zip) и распаковать.
-2. Закрыть DaVinci. В PowerShell из распакованной папки:
+*Built by the Symbiote button from two gameplay clips. No keyframes, no masks drawn by hand.*
+
+</div>
+
+## 🩸 Symbiote edit
+
+Drop one clip or several on a timeline, press **SYMBIOTE**, get a new timeline. Two styles:
+
+**Symbiote card** (default): one card per shot, cut to the beat.
+- the subject **cut out automatically** by Resolve's Depth Map and turned into a black and white halftone with a white glow
+- black backdrop with glossy red blood, specks and a glowing red edge
+- your **skill icon**, the ability name with a glitch, and a description that types itself
+- shot length, slow motion, glow, glitch and dot size on sliders; blood and picture stay off the text
+
+**Red comic**: a calm black and white opening, then red, black and white ink with huge titles behind the subject.
+
+**Whole video or one shot.** "Apply to" takes the whole timeline, only the clip under the playhead, or a stretch from the playhead. For one shot you get a copy of your timeline with the effect on new tracks over that shot; the rest of the video and its sound stay.
+
+**Tune it:** pulse type, strength and beat rate; animation speed; cut distance, edge softness and how much background stays; threshold, glow and glow radius.
+
+Write the cards in the panel: name on the first line, description under it, an empty line between cards. Your own timeline is never changed. Every text is an ordinary **Text+** clip you can rewrite in the Inspector, and every layer sits on its own named track.
+
+<img src="docs/styles.jpg" width="100%" alt="Four frames of the Symbiote edit">
+
+<img src="docs/symbiote.jpg" width="100%" alt="The Symbiote tab with live preview and settings">
+
+## 🎨 Live looks
+
+13 styles (Realism for game footage, Transformers, Matrix, John Wick, Avengers, Interstellar, Tarantino, two VHS, three black and whites, Teal and Orange), all playing on **your** shot. Drag the line across the picture to compare before and after. Nothing changes until **Apply**.
+
+<img src="docs/color.jpg" width="100%" alt="Color tab with a before and after line and live style tiles">
+
+## ⚡ Speed, shake, transitions
+
+CapCut-style speed curves, zoom and shake presets, 12 transitions. Hover a tile to see it move on your own frame.
+
+<img src="docs/speed.jpg" width="100%" alt="Speed tab with curve editor, effects and transitions">
+
+## Everything inside
+
+| Tab | What it does |
+| --- | --- |
+| **Speed** | Speed curve with a playhead and points, presets, zoom and shake, transitions |
+| **Auto Edit** | Picks moments from your footage and cuts them to the beat |
+| **Beats** | Frequency analysis, beat markers, flash + shake and speed ramps on hits |
+| **Motion Blur, Depth** | Fine sliders, optional live apply, before / after frame preview for Motion Blur. RSMB and REZup need the RevisionFX plugins |
+| **Color** | Live film looks, PowerGrade from a reference picture or frame |
+| **Enhancer** | Before / after preview of the frame; DLSS 5 NR through [Visual Enhancer](https://github.com/Merserk/dlss5-visual-enhancer) (installed separately, NVIDIA GPU) |
+| **Symbiote** | The one-button graphic edit |
+
+## Install (Windows)
+
+You need **DaVinci Resolve Studio** (the free version does not load Workflow Integration panels). Tested on Resolve Studio 21.1.1.
+
+1. [Download the ZIP](https://github.com/mercooler666/DavincheR/archive/refs/heads/main.zip) and unpack it.
+2. Close DaVinci. In PowerShell, from the unpacked folder:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Если пишет «отказано в доступе», запустить PowerShell от имени администратора.
+If it says "access denied", run PowerShell as administrator.
 
-3. Открыть DaVinci: **Workspace → Workflow Integrations → DavincheR**.
+3. Open DaVinci: **Workspace → Workflow Integrations → DavincheR**.
 
-Удаление: та же команда с `-Uninstall`.
+To remove it, run the same command with `-Uninstall`.
 
-**Mac:** `sudo sh install.sh`. На Mac не проверялось.
+**Mac:** `sudo sh install.sh` (not tested on a Mac).
 
-## Обновление
+## Updating
 
-Если вышла новая версия, в шапке панели появляется кнопка **Update now**. Галочка **auto** обновляет сама при открытии панели. Потом закрыть и открыть панель; если менялись эффекты или переходы, перезапустить DaVinci.
+When a new version is out, **Update now** appears in the panel header. The **auto** box updates on opening. Then close and reopen the panel; restart Resolve if effects or transitions changed.
 
-Автообновление скачивает и запускает код из этого репозитория. Если не хочется, не включайте галочку.
+The updater downloads and runs code from this repository. If you do not want that, leave the box off.
 
-## Что внутри
+## Good to know
 
-- **Speed**: кривая скорости как в CapCut, плейхед и точки на графике, пресеты.
-- **Auto Edit**: нарезка под бит.
-- **Beats**: анализ по частотам и метки на таймлайне.
-- **Motion Blur, Depth**: нужны эффекты Resolve Studio; для RSMB и REZup нужны плагины RevisionFX.
-- **Color**: PowerGrade по картинке или кадру, пресет Teal and Orange.
-- **Enhancer**: DLSS 5 NR через стороннюю программу [Visual Enhancer](https://github.com/Merserk/dlss5-visual-enhancer) (ставится отдельно, нужна видеокарта NVIDIA).
-- Эффекты и переходы в библиотеке Resolve лежат в папках **DavincheR**.
+- The Symbiote cut-out follows what is **closest to the camera**. A car, aircraft or person in front works best. With nothing close, the footage stays as a faint print, or turn "cut out the subject" off.
+- Rendering a Symbiote edit is slow because of Depth Map: in tests it took from under half a second to several seconds per frame.
+- The Symbiote preview in the panel is approximate; the real cut-out is made in Resolve.
 
-## 1.13.1
+- Shots can be slowed down but not sped up: there are no spare frames to take from.
+- Each Symbiote build keeps its background frames in `Videos\SpeedFX\symbiote_*`; deleting them breaks that edit.
 
-Black and white looks are fully black and white at any strength. Avengers is stronger.
+## 1.15.0
 
-## 1.13.0
+New **Symbiote** tab with two styles, for the whole timeline or a single shot. Frame preview on the Motion Blur tab; wheel zoom on the large previews; the Enhancer and Motion Blur previews fill the window with settings on the right. Before / Split / After modes and a draggable line on the Symbiote, Color and Enhancer previews. The Enhancer tab shows the frame before and after DLSS or any of its effects. Animated hover previews for Zoom & shake and Transitions. Optional live apply for Motion Blur and Depth. Fixed: removing one effect could disconnect effects added after it.
 
-Color tab, **Film looks**: Transformers, Matrix, John Wick, Avengers, Interstellar, Tarantino, VHS Desert Storm (American TV of 1991), VHS Phonk, and black and white in the manner of Sin City, The Lighthouse and Schindler's List. **Preview on my shot** shows all of them on the clip under the playhead. They are looks inspired by the films, not copies of their grades. The VHS looks also add tape noise, ghosting and colour bleed with Resolve's Analog Damage (Studio).
+## 1.14.0
 
-## 1.12.1
+Live looks on the Color tab, a window that scales (Color fits one screen), finer motion blur with shutter buttons.
 
-**Realism** is stronger and easier to see: camera contrast, more restrained colours, and the slider now starts at 100. Lower it if a shot needs less.
+Older versions: see [Releases](https://github.com/mercooler666/DavincheR/releases).
 
-## 1.12.0
+## License
 
-Color tab, **Realism**: makes game footage (DCS, War Thunder and others) look like camera footage. It reads frames of the clip under the playhead and builds a grade for that shot: highlights roll off softly, blacks are never dead, neon greens turn olive, loud blues and saturated colours calm down. **Preview** shows original and result side by side before anything changes. The grade is a new colour version, so the old one stays, and it is saved in the PowerGrade album "SpeedFX".
+Free to download and use, including commercial work. Modifying and redistributing are not allowed: see [LICENSE](LICENSE).
 
-## 1.11.0
-
-**Beats → On the beat.** Сначала Analyze, потом выделить видеоклипы (или поставить плейхед). **Flash + shake on hits**: вспышка и тряска на каждом ударе. **Speed ramp on hits**: ускорение на каждом ударе, длина клипа не меняется, звук не ретаймится. Заменяют прежние зум/тряску или кривую скорости клипа.
-
-## Лицензия
-
-Скачивать и пользоваться можно, в том числе в коммерческой работе. Изменять и распространять нельзя: см. [LICENSE](LICENSE).
-
-Проект не связан с Blackmagic Design, NVIDIA, RevisionFX или автором Visual Enhancer.
+Not affiliated with Blackmagic Design, NVIDIA, RevisionFX or the author of Visual Enhancer.

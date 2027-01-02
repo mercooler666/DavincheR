@@ -163,6 +163,22 @@ function register(win, enqueue) {
     }));
     ipcMain.handle('studio:openRepo', () => shell.openExternal('https://github.com/' + REPO));
     ipcMain.handle('studio:status', () => status());
+    // Symbiote: the panel draws the goo frames, they are written here, then the engine builds the edit.
+    ipcMain.handle('sym:dir', () => {
+        const dir = path.join(app.getPath('videos'), 'SpeedFX', 'symbiote_' + Date.now().toString(36));
+        fs.mkdirSync(dir, { recursive: true });
+        return dir.replace(/\\/g, '/');
+    });
+    ipcMain.handle('sym:frame', (_event, dir, index, url) =>
+        fs.promises.writeFile(path.join(dir, 'back_' + String(index).padStart(5, '0') + '.png'), Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')));
+    ipcMain.handle('sym:build', (_event, job) => enqueue(() => {
+        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+        return bridge.run({
+            ...job, action: 'symbiote', name: 'DavincheR Symbiote ' + stamp, render: false, curves: [],
+            shots: job.shots.map(s => ({ path: s.path, t: s.t, at: s.at, len: s.len, zoom: s.zoom, effect: s.effect || '',
+                style: s.style, lo: s.lo, hi: s.hi, hits: s.hits || false, cut: !!s.cut, w: s.w, h: s.h, alpha: !!s.alpha, speed: s.speed || 1, glow: s.glow || 0, pan: s.pan || false, tilt: s.tilt || false, curve: 0, transition: '', transitionFrames: 0, flash: s.flash, glitch: s.glitch, cdl: false })),
+        }, { timeout: 45 * 60 * 1000, onProgress: text => { if (!win.isDestroyed()) win.webContents.send('auto:progress', text); } });
+    }));
     ipcMain.handle('studio:still', () => enqueue(async () => {
         const file = path.join(app.getPath('userData'), 'speedfx-still.png');
         const res = await bridge.run({ action: 'frame', path: file });

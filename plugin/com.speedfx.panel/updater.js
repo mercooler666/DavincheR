@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), vm = requi
 const { execFile } = require('child_process');
 
 const REPO = 'mercooler666/DavincheR';
-const NEEDED = ['manifest.xml', 'package.json', 'main.js', 'preload.js', 'bridge.js', 'engine.lua', 'index.html', 'updater.js'];
+const NEEDED = ['manifest.xml', 'package.json', 'main.js', 'preload.js', 'bridge.js', 'engine.lua', 'index.html', 'updater.js', 'looks.js', 'scene.js', 'symbiote.js', 'preview.js'];
 
 const run = (exe, args, options = {}) => new Promise((done, fail) =>
     execFile(exe, args, { windowsHide: true, timeout: 120000, maxBuffer: 1 << 27, ...options },
