@@ -168,13 +168,14 @@ function register(win, enqueue) {
         const res = await bridge.run({ action: 'frame', path: file });
         return res.ok ? { ok: true, file } : res;
     }));
-    ipcMain.handle('studio:grade', (_event, { cube, name, all, fixed }) => enqueue(() => {
+    ipcMain.handle('studio:grade', (_event, { cube, name, all, fixed, tape }) => enqueue(() => {
         const safe = String(name).replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 40) || 'look';
         // A preset is the same every time, so it keeps one file; a match gets its own.
         const file = fixed ? `${safe} ${Math.round(fixed)}.cube` : `${safe}_${Date.now().toString(36)}.cube`;
         fs.mkdirSync(LUT_DIR, { recursive: true });
         fs.writeFileSync(path.join(LUT_DIR, file), cube, 'utf8');
-        return bridge.run({ action: 'grade', lut: 'SpeedFX/' + file, label: fixed ? `${safe} ${Math.round(fixed)}` : safe, all, once: !!fixed });
+        return bridge.run({ action: 'grade', lut: 'SpeedFX/' + file, label: fixed ? `${safe} ${Math.round(fixed)}` : safe, all, once: !!fixed, ...(tape ? { tape } : {}) },
+            { timeout: 900000 });
     }));
 }
 

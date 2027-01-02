@@ -57,6 +57,9 @@
   input[type=range].wide { flex:1; width:auto; }
   .grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:11px 18px; margin-bottom:12px; }
   .grid label { justify-content:space-between; }
+  #looks { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px; margin-bottom:10px; }
+  .look { display:flex; flex-direction:column; gap:6px; align-items:stretch; padding:6px; border-radius:12px; }
+  .look canvas { width:100%; aspect-ratio:16/9; height:auto; border-radius:8px; background:#000; }
   #refCanvas, #tgtCanvas, #outCanvas { width:100%; background:#000; border-radius:8px; }
   .three { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px; text-align:center; }
   .version { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; align-items:center; color:var(--dim); font-size:11px; }
@@ -343,9 +346,11 @@
       <small>Reads frames of the clip and builds its own grade: soft highlights, camera blacks, calmer greens and blues. It goes into a new colour version and the PowerGrade album "SpeedFX". "Every clip" uses the grade of this one clip.</small>
     </section>
     <section class="card">
-      <h3>Looks<span>one click, clip under the playhead</span></h3>
-      <div class="row"><button id="lookTeal" class="primary">Teal and Orange</button></div>
-      <small>Uses Strength and "every clip" below. It is also in the PowerGrade album "SpeedFX" and in the LUT folder "SpeedFX".</small>
+      <h3>Film looks<span>one click, clip under the playhead</span></h3>
+      <div class="row"><label>Strength <input type="range" id="lookStrength" min="0" max="100" value="80"></label><label><input type="checkbox" id="lookAll"> every clip</label><button id="lookPreview">Preview on my shot</button></div>
+      <div id="looks"></div>
+      <div class="row"><button id="lookTeal">Teal and Orange</button><button id="vhsOff">Remove VHS noise</button></div>
+      <small>Looks in the manner of these films, saved in the PowerGrade album "SpeedFX" and the LUT folder "SpeedFX". VHS looks also add tape noise to the clip; that part is not in the PowerGrade, and any other grade button takes it off.</small>
     </section>
     <section class="card">
       <h3>PowerGrade from a reference<span>picture or a frame of a video</span></h3>

@@ -309,6 +309,7 @@ local FX = {
     rezup = { "SpeedFX_Upscale", RV .. "REZupEnhance", "Source" },
     deblur = { "SpeedFX_Deblur", RFX .. "MotionDeblur", "Source" },
     ultrasharpen = { "SpeedFX_Sharpen", RFX .. "UltraSharpen", "Source" },
+    vhs = { "SpeedFX_VHS", RFX .. "AnalogDamage", "Source" },
 }
 
 local function onTrack(all)
@@ -374,19 +375,24 @@ function actions.fx()
     return "Applied to " .. (#list - failed) .. " clip(s)" .. (failed > 0 and (", " .. failed .. " failed: " .. tostring(last)) or "")
 end
 
-function actions.fxRemove()
-    need(FX[REQ.kind], "Unknown effect")
-    local stage, count = FX[REQ.kind][1], 0
-    for _, clip in ipairs(onTrack(REQ.all)) do
+local function removeFx(kind, clips)
+    local count = 0
+    for _, clip in ipairs(clips) do
         item = clip
         if clip:GetFusionCompCount() == 1 then
             local comp = getComp(false)
             comp:Lock()
-            local removed = remove(comp, stage)
+            local removed = remove(comp, FX[kind][1])
             comp:Unlock()
             if removed then commit(); count = count + 1 end
         end
     end
+    return count
+end
+
+function actions.fxRemove()
+    need(FX[REQ.kind], "Unknown effect")
+    local count = removeFx(REQ.kind, onTrack(REQ.all))
     return count > 0 and ("Removed from " .. count .. " clip(s)") or "Nothing to remove"
 end
 
@@ -599,7 +605,16 @@ function actions.grade()
     local version = "DavincheR " .. REQ.label .. " " .. os.date("%d.%m %H:%M:%S")
     local applied, still = 0, false
     local ok, err = pcall(function()
-        for _, clip in ipairs(onTrack(REQ.all)) do
+        -- The tape effect of a VHS look is a node on the clip; any other grade takes it off.
+        local under = item
+        local clips = onTrack(REQ.all)
+        if REQ.tape then
+            for _, clip in ipairs(clips) do item = clip; setFx("vhs", REQ.tape) end
+        else
+            removeFx("vhs", clips)
+        end
+        item = under
+        for _, clip in ipairs(clips) do
             -- A new colour version, so the existing grade stays one click away.
             if clip:AddVersion(version, 0) and clip:GetNodeGraph():SetLUT(1, REQ.lut) then applied = applied + 1 end
         end
@@ -1009,7 +1024,7 @@ local ok, result = pcall(function()
     if onClip[REQ.action] then
         timeline = need(project:GetCurrentTimeline(), "Open a timeline first")
         -- A still grab always shows the clip under the playhead, so colour work stays with it.
-        if REQ.action ~= "source" and REQ.action ~= "grade" then
+        if REQ.action ~= "source" and REQ.action ~= "grade" and REQ.kind ~= "vhs" then
             for _, picked in ipairs(timeline.GetSelectedClips and timeline:GetSelectedClips() or {}) do
                 local info = picked:GetTrackTypeAndIndex()
                 if info and info[1] == "video" then item = picked break end

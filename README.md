@@ -39,6 +39,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
 - **Enhancer**: DLSS 5 NR через стороннюю программу [Visual Enhancer](https://github.com/Merserk/dlss5-visual-enhancer) (ставится отдельно, нужна видеокарта NVIDIA).
 - Эффекты и переходы в библиотеке Resolve лежат в папках **DavincheR**.
 
+## 1.13.0
+
+Color tab, **Film looks**: Transformers, Matrix, John Wick, Avengers, Interstellar, Tarantino, VHS Desert Storm (American TV of 1991), VHS Phonk, and black and white in the manner of Sin City, The Lighthouse and Schindler's List. **Preview on my shot** shows all of them on the clip under the playhead. They are looks inspired by the films, not copies of their grades. The VHS looks also add tape noise, ghosting and colour bleed with Resolve's Analog Damage (Studio).
+
 ## 1.12.1
 
 **Realism** is stronger and easier to see: camera contrast, more restrained colours, and the slider now starts at 100. Lower it if a shot needs less.

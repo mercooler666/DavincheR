@@ -126,6 +126,59 @@
         };
     }
 
+    // Looks in the manner of films. contrast: S curve; gamma above 1 is darker; black and white: output range.
+    // shadows, mids, highs: Oklab tint [a, b] (a: green to red, b: blue to yellow).
+    // hues: [centre, width, turn towards (or null), saturation]. mono: weights of linear red, green, blue.
+    const FILMS = {
+        transformers: { name: 'Transformers', contrast: 0.55, gamma: 1.04, sat: 1.22, shadows: [-0.045, -0.045], mids: [0.004, 0.008], highs: [0.022, 0.07], hues: [[60, 70, null, 1.25], [140, 60, 100, 0.7]] },
+        matrix: { name: 'Matrix', contrast: 0.5, gamma: 1.08, sat: 0.4, shadows: [-0.045, 0.018], mids: [-0.05, 0.028], highs: [-0.028, 0.018], hues: [] },
+        wick: { name: 'John Wick', contrast: 0.6, gamma: 1.22, sat: 1.1, shadows: [0.012, -0.065], mids: [0.008, -0.022], highs: [-0.022, -0.012], hues: [[30, 55, null, 1.3], [330, 70, null, 1.4], [140, 70, 195, 0.6]] },
+        avengers: { name: 'Avengers', contrast: 0.35, gamma: 0.98, sat: 0.86, shadows: [-0.012, -0.03], mids: [0, -0.004], highs: [0.008, 0.022], hues: [[30, 50, null, 1.2], [140, 60, 110, 0.75]] },
+        interstellar: { name: 'Interstellar', contrast: 0.22, gamma: 1.04, black: 0.07, white: 0.97, sat: 0.62, shadows: [-0.012, -0.016], mids: [0.008, 0.022], highs: [0.012, 0.045], hues: [[60, 60, null, 1.25]] },
+        tarantino: { name: 'Tarantino', contrast: 0.5, gamma: 1, sat: 1.32, shadows: [0.014, 0.004], mids: [0.012, 0.035], highs: [0.004, 0.065], hues: [[30, 55, null, 1.2], [140, 70, 115, 0.9], [255, 60, 215, 0.8]] },
+        vhsTv: { name: 'VHS Desert Storm', contrast: 0, gamma: 0.94, black: 0.16, white: 0.93, sat: 0.92, shadows: [0.022, -0.03], mids: [0.014, -0.004], highs: [-0.004, 0.028], hues: [[30, 60, null, 1.3], [140, 60, 115, 0.65]],
+            tape: { signalNoise: 0.4, chromaNoise: 0.55, detailLoss: 0.2, chromaDetailLoss: 0.55, ghosting: 0.07, ghostOffset: 0.3, chromaOffset: 0.003, lineSharp: 0.15, vignetting: 0.15, jitter: 0, foot: 0 } },
+        vhsPhonk: { name: 'VHS Phonk', contrast: 0.85, gamma: 1.28, black: 0.05, sat: 1.15, shadows: [0.05, -0.085], mids: [0.03, -0.03], highs: [0.045, -0.006], hues: [[30, 55, null, 1.45], [140, 80, null, 0.35]],
+            tape: { signalNoise: 0.55, chromaNoise: 0.65, detailLoss: 0.18, chromaDetailLoss: 0.65, ghosting: 0.06, ghostOffset: 0.3, chromaOffset: 0.007, lineSharp: 0.24, vignetting: 0.3, jitter: 0.25, foot: -0.012 } },
+        sincity: { name: 'Sin City', contrast: 0.9, gamma: 1.1, mono: [0.5, 0.45, 0.05], keepRed: true },
+        lighthouse: { name: 'The Lighthouse', contrast: 0.65, gamma: 1.18, mono: [-0.05, 0.45, 0.6] },
+        schindler: { name: 'Schindlers List', contrast: 0.3, gamma: 0.96, black: 0.05, white: 0.96, mono: [0.35, 0.55, 0.1] },
+    };
+
+    function film(id, strength) {
+        const f = FILMS[id], black = f.black || 0, white = f.white || 1;
+        const tone = L => {
+            const t = Math.pow(L, f.gamma);
+            return black + (t + f.contrast * (t * t * (3 - 2 * t) - t)) * (white - black);
+        };
+        return (r, g, b) => {
+            const [L, a, bb] = toLab(r, g, b);
+            const chroma = Math.hypot(a, bb), hue = (Math.atan2(bb, a) * 180 / Math.PI + 360) % 360;
+            let out;
+            if (f.mono) {
+                const y = f.mono[0] * lin(r) + f.mono[1] * lin(g) + f.mono[2] * lin(b);
+                // The one colour of Sin City: strong reds stay.
+                const red = f.keepRed ? near(hue, 28, 35) * Math.max(0, Math.min(1, (chroma - 0.07) / 0.05)) : 0;
+                const grey = tone(Math.cbrt(Math.min(1, Math.max(0, y))));
+                out = toRgb(grey + (tone(L) - grey) * red, a * red * 1.15, bb * red * 1.15);
+            } else {
+                let h = hue, c = chroma * f.sat;
+                for (const [centre, width, to, sat] of f.hues) {
+                    const w = near(hue, centre, width);
+                    if (to !== null) h += turn(hue, to) * 0.6 * w;
+                    c *= 1 + (sat - 1) * w;
+                }
+                // Tints fade out at black and white, so frame borders stay clean.
+                const shadow = (1 - L) * (1 - L) * Math.min(1, L / 0.18);
+                const mid = 4 * L * (1 - L);
+                const high = L * L * Math.max(0, Math.min(1, (1 - L) / 0.2));
+                const tint = i => f.shadows[i] * shadow * 1.4 + f.mids[i] * mid + f.highs[i] * high * 1.4;
+                out = toRgb(tone(L), c * Math.cos(h * Math.PI / 180) + tint(0), c * Math.sin(h * Math.PI / 180) + tint(1));
+            }
+            return [r + (out[0] - r) * strength, g + (out[1] - g) * strength, b + (out[2] - b) * strength];
+        };
+    }
+
     function cube(map, size = 33) {
         const lines = ['LUT_3D_SIZE ' + size];
         for (let b = 0; b < size; b++)
@@ -135,6 +188,6 @@
         return lines.join('\n') + '\n';
     }
 
-    const api = { toLab, toRgb, stats, matcher, tealOrange, realism, cube };
+    const api = { toLab, toRgb, stats, matcher, tealOrange, realism, film, FILMS, cube };
     if (typeof module !== 'undefined') module.exports = api; else root.Grade = api;
 })(this);

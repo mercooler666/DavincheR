@@ -302,16 +302,64 @@
         const res = await window.speedfx.grade({ cube: Grade.cube(realMap()), name: 'Realism', all: $('realAll').checked });
         say(res.message + (res.ok ? realNote() : ''), !res.ok);
     });
+    // ---- Film looks ----
+    // AnalogDamage starts as a cropped 4:3 tube with its own colours: keep the frame whole and leave colour to the LUT.
+    const tapeInputs = t => ({
+        signalNoise: t.signalNoise, signalChromaNoise: t.chromaNoise, signalDetailLoss: t.detailLoss,
+        signalChromaDetailLoss: t.chromaDetailLoss, signalGhosting: t.ghosting, signalGhostOffset: t.ghostOffset,
+        signalChromaOffset: t.chromaOffset, lineSharp: t.lineSharp, telecineVignetting: t.vignetting,
+        vhsShakyFootJitter: t.jitter, vhsShakyFootHeight: t.foot,
+        dialsBrightness: 0, dialsContrast: 1, dialsSaturation: 1, dialsTint: 0,
+        scanIsEnabled: 0, scanHShift: 0, scanOverscan: 1, scanVScale: 1, scanVBlanking: 0,
+    });
+    for (const [id, look] of Object.entries(Grade.FILMS)) {
+        const button = document.createElement('button');
+        button.className = 'look';
+        button.dataset.look = id;
+        button.append(document.createElement('canvas'), look.name);
+        button.onclick = guard(async () => {
+            const strength = num('lookStrength');
+            if (!strength) throw new Error('Strength is 0: nothing to apply');
+            say('Saving the look…');
+            const res = await window.speedfx.grade({ cube: Grade.cube(Grade.film(id, strength / 100)), name: look.name,
+                fixed: strength, all: $('lookAll').checked, tape: look.tape && tapeInputs(look.tape) });
+            say(res.message, !res.ok);
+        });
+        $('looks').append(button);
+    }
+    $('lookPreview').onclick = guard(async () => {
+        say('Reading the shot…');
+        await realShot();
+        const { shown } = real, full = document.createElement('canvas');
+        full.width = shown.width; full.height = shown.height;
+        full.getContext('2d').putImageData(shown, 0, 0);
+        const data = toCanvas(document.createElement('canvas'), full, shown.width / 2, shown.height / 2);
+        for (const button of document.querySelectorAll('[data-look]')) {
+            const map = Grade.film(button.dataset.look, num('lookStrength') / 100);
+            const out = new ImageData(new Uint8ClampedArray(data.data), data.width, data.height);
+            for (let i = 0; i < out.data.length; i += 4) {
+                const [r, g, b] = map(out.data[i] / 255, out.data[i + 1] / 255, out.data[i + 2] / 255);
+                out.data[i] = r * 255; out.data[i + 1] = g * 255; out.data[i + 2] = b * 255;
+            }
+            const canvas = button.firstChild;
+            canvas.width = out.width; canvas.height = out.height;
+            canvas.getContext('2d').putImageData(out, 0, 0);
+            await new Promise(requestAnimationFrame);
+        }
+        say('Colour preview of your shot. The VHS tape noise shows only in Resolve' + realNote());
+    });
+    $('vhsOff').onclick = () => send({ action: 'fxRemove', kind: 'vhs', all: $('lookAll').checked });
+
     $('realStrength').oninput = drawReal;
     $('realSplit').oninput = () => { $('realAfter').style.clipPath = `inset(0 0 0 ${$('realSplit').value}%)`; };
     $('gradeStrength').onchange = guard(async () => preview());
     // Shows the shot under the playhead with the look, then applies it.
     $('lookTeal').onclick = guard(async () => {
-        const strength = num('gradeStrength');
+        const strength = num('lookStrength');
         if (!strength) throw new Error('Strength is 0: nothing to apply');
         const map = Grade.tealOrange(strength / 100);
         say('Saving the look…');
-        const res = await window.speedfx.grade({ cube: Grade.cube(map), name: 'Teal and Orange', fixed: strength, all: $('gradeAll').checked });
+        const res = await window.speedfx.grade({ cube: Grade.cube(map), name: 'Teal and Orange', fixed: strength, all: $('lookAll').checked });
         say(res.message, !res.ok);
     });
     $('gradeApply').onclick = guard(async () => {
