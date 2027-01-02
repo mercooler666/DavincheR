@@ -84,6 +84,25 @@
         return out;
     }
 
+    // A speed spike on every hit, normal speed between. hits: ascending, 0..1 along the clip; width: half a spike.
+    function beatPoints(hits, width, strength) {
+        const out = [{ x: 0, v: 1 }];
+        const inside = hits.filter(h => h > 0.005 && h < 0.995);
+        inside.forEach((h, i) => {
+            // A third of the way to each neighbour at most, so that x always grows.
+            const w = Math.min(width, (h - (i ? inside[i - 1] : 0)) / 3, ((i + 1 < inside.length ? inside[i + 1] : 1) - h) / 3);
+            out.push({ x: h - w, v: 1 }, { x: h, v: strength }, { x: h + w, v: 1 });
+        });
+        // A clip cut on the beat: it starts fast.
+        if (hits.some(h => h >= 0 && h <= 0.005)) {
+            out[0].v = strength;
+            const w = Math.min(width, (out[1] ? out[1].x : 1) / 2);
+            out.splice(1, 0, { x: w, v: 1 });
+        }
+        out.push({ x: 1, v: 1 });
+        return out;
+    }
+
     const P = (...a) => a.map(([x, v]) => ({ x, v }));
     const PRESETS = {
         'Montage':   P([0, 1], [0.2, 4], [0.45, 0.4], [0.6, 0.4], [0.8, 4], [1, 1]),
@@ -96,6 +115,6 @@
         'Smooth Slow': P([0, 2.5], [0.5, 0.3], [1, 2.5]),
     };
 
-    const api = { MIN_V, MAX_V, slopes, speedAt, insert, positions, segments, PRESETS };
+    const api = { MIN_V, MAX_V, slopes, speedAt, insert, positions, segments, beatPoints, PRESETS };
     if (typeof module !== 'undefined') module.exports = api; else root.Curve = api;
 })(this);

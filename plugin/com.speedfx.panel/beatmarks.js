@@ -92,9 +92,40 @@
 
     $('markCreate').onclick = () => {
         if (!times.length) return say('Press Analyze first', true);
-        const frames = [...new Set(times.map(t => source.at + Math.round((t - source.start) * source.fps)))];
-        send({ action: 'beatMarkers', frames, color: $('markColor').value });
+        send({ action: 'beatMarkers', frames: hitFrames(), color: $('markColor').value });
     };
+
+    // Hits as frames from the timeline start.
+    const hitFrames = () => [...new Set(times.map(t => source.at + Math.round((t - source.start) * source.fps)))];
+
+    $('beatFx').onclick = () => {
+        if (!times.length) return say('Press Analyze first', true);
+        send({ action: 'beatFx', frames: hitFrames(), strength: num('beatFxStrength') / 100 });
+    };
+
+    $('beatRamp').onclick = guard(async () => {
+        if (!times.length) return say('Press Analyze first', true);
+        say('Working…');
+        const res = await window.speedfx.run({ action: 'beatClips' });
+        if (!res.ok) throw new Error(res.message);
+        const frames = hitFrames(), jobs = [], saved = {};
+        for (const row of res.message.split(';')) {
+            const [id, start, duration] = row.split(',');
+            const hits = frames.map(f => (f - Number(start)) / Number(duration)).filter(x => x >= 0 && x < 1);
+            if (!hits.length) continue;
+            const points = Curve.beatPoints(hits, 0.15 * source.fps / Number(duration), num('beatSpeed'));
+            jobs.push({ id, positions: Curve.positions(points, 600).pos });
+            saved[id] = { points, active: '' };
+        }
+        if (!jobs.length) return say('No hits inside the selected clips', true);
+        await send({ action: 'beatRemap', jobs, smooth: el('process').value !== '1' });
+        if (el('status').className) return;
+        // The Speed tab shows the new curve, and Apply there keeps it on the beat.
+        localStorage.setItem('speedfx.clips', JSON.stringify({ ...curves(), ...saved }));
+        clipId = '';
+        el('method').value = 'fusion';
+        el('method').onchange();
+    });
     $('markClear').onclick = () => send({ action: 'beatClear' });
     window.addEventListener('resize', draw);
     for (const tab of document.querySelectorAll('.tab')) tab.addEventListener('click', stop);

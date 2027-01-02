@@ -39,6 +39,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
 - **Enhancer**: DLSS 5 NR через стороннюю программу [Visual Enhancer](https://github.com/Merserk/dlss5-visual-enhancer) (ставится отдельно, нужна видеокарта NVIDIA).
 - Эффекты и переходы в библиотеке Resolve лежат в папках **DavincheR**.
 
+## 1.11.0
+
+**Beats → On the beat.** Сначала Analyze, потом выделить видеоклипы (или поставить плейхед). **Flash + shake on hits**: вспышка и тряска на каждом ударе. **Speed ramp on hits**: ускорение на каждом ударе, длина клипа не меняется, звук не ретаймится. Заменяют прежние зум/тряску или кривую скорости клипа.
+
 ## Лицензия
 
 Скачивать и пользоваться можно, в том числе в коммерческой работе. Изменять и распространять нельзя: см. [LICENSE](LICENSE).

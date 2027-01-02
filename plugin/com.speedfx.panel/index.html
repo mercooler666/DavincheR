@@ -290,6 +290,12 @@
       <div class="row"><button id="markCreate" class="primary">Create markers on timeline</button><button id="markClear">Remove beat markers</button></div>
       <small>Click the waveform to add or remove a hit. Creating again replaces the previous beat markers; your own markers stay.</small>
     </section>
+    <section class="card">
+      <h3>On the beat<span>selected video clips, or the one under the playhead</span></h3>
+      <div class="sliders"><label>Flash + shake strength <input type="range" id="beatFxStrength" min="20" max="150" value="100"></label><label>Speed on hit <input type="range" id="beatSpeed" min="1.5" max="6" step="0.5" value="3"></label></div>
+      <div class="row"><button id="beatFx" class="primary">Flash + shake on hits</button><button id="beatRamp" class="primary">Speed ramp on hits</button></div>
+      <small>Uses the hits above. Replaces the zoom/shake or the speed curve the clip already has. The clip keeps its length, its sound is not retimed. Remove: Speed tab, the reset buttons.</small>
+    </section>
   </div>
 
   <div class="page" id="blur" hidden>

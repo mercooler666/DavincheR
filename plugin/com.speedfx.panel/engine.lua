@@ -167,7 +167,8 @@ local effects = {
     swing     = function(t, sec, beat, k) return 1 + 0.18 * k, 0, 0, 5 * k * math.sin(sec * math.pi * 1.5) end,
 }
 
-function actions.motion()
+-- hits: seconds from the clip start, ascending; without them "beat" follows REQ.bpm.
+function actions.motion(hits)
     local effect = need(effects[REQ.effect], "Unknown effect")
     local comp = getComp(true)
     local s, e = range(comp)
@@ -181,7 +182,7 @@ function actions.motion()
         offset = math.max(0, math.min(n - 1, math.floor(offset / duration * n + 0.5)))
     end
     local secPerFrame = duration / n / fps
-    local period = 60 / REQ.bpm
+    local period = 60 / (REQ.bpm or 120)
     comp:Lock()
     comp:StartUndo("SpeedFX Motion")
     local ok, err = pcall(function()
@@ -199,7 +200,12 @@ function actions.motion()
             if i >= offset then
                 local sec = (i - offset) * secPerFrame
                 local t = (i - offset) / math.max(1, n - offset)
-                size, dx, dy, angle = effect(t, sec, sec % period, REQ.intensity)
+                local beat = sec % period
+                if hits then
+                    beat = 1e9 -- nothing moves before the first hit
+                    for _, h in ipairs(hits) do if h <= sec + 1e-6 then beat = math.max(0, sec - h) end end
+                end
+                size, dx, dy, angle = effect(t, sec, beat, REQ.intensity)
             end
             node:SetInput("Size", size, s + i)
             node:SetInput("Angle", angle, s + i)
@@ -737,6 +743,110 @@ function actions.beatMarkers()
     return made .. " markers on the timeline" .. (taken > 0 and (", " .. taken .. " frames already had one") or "")
 end
 
+-- ---- Effects and speed on the beats ----
+-- The selected video clips, else the one under the playhead. base: the original under a native ramp.
+local function beatTargets(base)
+    local picked = {}
+    for _, clip in ipairs(timeline.GetSelectedClips and timeline:GetSelectedClips() or {}) do
+        local info = clip:GetTrackTypeAndIndex()
+        if info and info[1] == "video" then picked[#picked + 1] = clip end
+    end
+    if #picked == 0 then picked[1] = need(timeline:GetCurrentVideoItem(), "Select clips or put the playhead on one") end
+    if not base then return picked end
+    local list, seen = {}, {}
+    for _, clip in ipairs(picked) do
+        item = clip
+        local original = baseClip()
+        if not seen[original:GetUniqueId()] then
+            seen[original:GetUniqueId()] = true
+            list[#list + 1] = original
+        end
+    end
+    return list
+end
+
+function actions.beatClips()
+    local out = {}
+    for _, clip in ipairs(beatTargets(true)) do
+        out[#out + 1] = clip:GetUniqueId() .. "," .. (clip:GetStart() - timeline:GetStartFrame()) .. "," .. clip:GetDuration()
+    end
+    return table.concat(out, ";")
+end
+
+-- A flash on each hit. hits: comp frames from the clip start, ascending; len: frames to fade.
+local function flashHits(comp, hits, len, strength)
+    local s, e = range(comp)
+    remove(comp, FLASH)
+    local node = insertBefore(comp, consumerOf(comp, FLASH), "BrightnessContrast", FLASH)
+    node:AddModifier("Gain", "BezierSpline")
+    local peak = 1.8 * strength
+    for i = 0, math.floor(e - s + 0.5) do
+        local since
+        for _, h in ipairs(hits) do if h <= i then since = i - h end end
+        local k = since and math.max(0, 1 - since / len) or 0
+        node:SetInput("Gain", 1 + peak * k * k, s + i)
+    end
+    need(node:GetInput("Gain", s + hits[1]) > 1 + peak / 2, "Flash keyframes were not written")
+end
+
+-- REQ.frames: hits in frames from the timeline start.
+function actions.beatFx()
+    local fps = tonumber(timeline:GetSetting("timelineFrameRate"))
+    local clips, done, failed, last = beatTargets(), 0, 0, nil
+    for k, clip in ipairs(clips) do
+        local first, duration = clip:GetStart() - timeline:GetStartFrame(), clip:GetDuration()
+        local offsets = {}
+        for _, frame in ipairs(REQ.frames) do
+            if frame >= first and frame < first + duration then offsets[#offsets + 1] = frame - first end
+        end
+        if #offsets > 0 then
+            item = clip
+            print("SPEEDFX_PROGRESS|Clip " .. k .. "/" .. #clips); io.stdout:flush()
+            local ok, err = pcall(function()
+                local comp = getComp(true)
+                local s, e = range(comp)
+                local n = math.floor(e - s + 0.5)
+                local seconds, compFrames = {}, {}
+                for i, off in ipairs(offsets) do
+                    seconds[i] = off / fps
+                    compFrames[i] = math.floor(off * n / duration + 0.5)
+                end
+                REQ.effect, REQ.intensity = "beatShake", REQ.strength
+                actions.motion(seconds)
+                comp:Lock()
+                local flashed, why = pcall(flashHits, comp, compFrames, math.max(2, fps * 0.2 * n / duration), REQ.strength)
+                if not flashed then remove(comp, FLASH) end
+                comp:Unlock()
+                need(flashed, why)
+                commit()
+            end)
+            if ok then done = done + 1 else failed, last = failed + 1, err end
+        end
+    end
+    need(done > 0, last or "No hits inside the selected clips")
+    return "Flash and shake on " .. done .. " clip(s)" .. (failed > 0 and (", " .. failed .. " failed: " .. tostring(last)) or "")
+end
+
+-- REQ.jobs: { id, positions } per clip. The clip keeps its length, so the hits stay where they are.
+function actions.beatRemap()
+    local wanted = {}
+    for _, clip in ipairs(beatTargets(true)) do wanted[clip:GetUniqueId()] = clip end
+    local done, failed, last = 0, 0, nil
+    for k, job in ipairs(REQ.jobs) do
+        print("SPEEDFX_PROGRESS|Clip " .. k .. "/" .. #REQ.jobs); io.stdout:flush()
+        local ok, err = pcall(function()
+            item = need(wanted[job.id], "The selection changed: press the button again")
+            removeRamp(item)
+            REQ.positions = job.positions
+            actions.remap()
+            commit()
+        end)
+        if ok then done = done + 1 else failed, last = failed + 1, err end
+    end
+    need(done > 0, last or "No clips")
+    return "Speed ramp on " .. done .. " clip(s)" .. (failed > 0 and (", " .. failed .. " failed: " .. tostring(last)) or "")
+end
+
 local function say(text)
     print("SPEEDFX_PROGRESS|" .. text)
     io.stdout:flush()
@@ -890,7 +1000,7 @@ end
 local ok, result = pcall(function()
     item = nil
     local run = need(actions[REQ.action], "Unknown action")
-    if REQ.action == "dlssPlace" or REQ.action == "audioInfo" or REQ.action == "beatMarkers" or REQ.action == "beatClear" or REQ.action == "seek" or REQ.action == "frame" then timeline = need(project:GetCurrentTimeline(), "Open a timeline first") end
+    if REQ.action == "dlssPlace" or REQ.action == "audioInfo" or REQ.action == "beatMarkers" or REQ.action == "beatClear" or REQ.action == "seek" or REQ.action == "frame" or REQ.action == "beatClips" or REQ.action == "beatFx" or REQ.action == "beatRemap" then timeline = need(project:GetCurrentTimeline(), "Open a timeline first") end
     local onClip = { remap = true, motion = true, reset = true, transition = true, fx = true, fxRemove = true, superscale = true,
         clipInfo = true, playhead = true, ramp = true, rampRemove = true, speed = true, source = true, grade = true, dlssRender = true }
     if onClip[REQ.action] then

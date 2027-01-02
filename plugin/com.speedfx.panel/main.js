@@ -19,7 +19,9 @@ app.whenReady().then(() => {
         if (request.action === 'remap') {
             request = { action: 'remap', clip: request.clip, smooth: request.smooth, positions: Curve.positions(request.points, 600).pos };
         }
-        return enqueue(() => bridge.run(request));
+        // Many clips keyed frame by frame take longer than one.
+        const options = request.action === 'beatFx' || request.action === 'beatRemap' ? { timeout: 900000 } : {};
+        return enqueue(() => bridge.run(request, options));
     });
     const win = new BrowserWindow({
         width: 760, height: 860, useContentSize: true,
