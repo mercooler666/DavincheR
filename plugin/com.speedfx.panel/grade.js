@@ -99,12 +99,13 @@
         const black = Math.min(0.08, Math.max(0, low - 0.22) * 0.5);
         const gain = high > 0.6 && high < 0.92 ? Math.min(1.1, 0.92 / high) : 1;
         // Exposure: a third of the way to a normal middle, never far.
-        const lift = mid > 0.3 ? Math.min(0.04, Math.max(-0.05, (0.57 - mid) * 0.35)) : 0;
+        const lift = mid > 0.3 ? Math.min(0.012, Math.max(-0.04, (0.57 - mid) * 0.15)) : 0;
         const tone = L => {
             let t = clip((L - black) / (1 - black) * gain);
             t += lift * 4 * t * (1 - t);
-            // Film shoulder: highlights roll off instead of clipping.
-            if (t > 0.75) t -= 0.03 * Math.pow((t - 0.75) / 0.25, 2);
+            // Camera contrast, then a film shoulder: highlights roll off instead of clipping.
+            t += 0.35 * (t - 0.6) * t * (1 - t);
+            if (t > 0.65) t -= 0.04 * Math.pow((t - 0.65) / 0.35, 2);
             // Camera toe: shadows are never dead black. Pure black (frame borders) stays.
             if (t < 0.3) t += 0.11 * Math.pow(1 - t / 0.3, 2) * Math.min(1, t / 0.02);
             return t;
@@ -113,10 +114,10 @@
             const [L, a, bb] = toLab(r, g, b);
             const chroma = Math.hypot(a, bb), hue = (Math.atan2(bb, a) * 180 / Math.PI + 360) % 360;
             const green = near(hue, 140, 55), blue = near(hue, 255, 60);
-            const h = (hue + turn(hue, 112) * 0.3 * green) * Math.PI / 180;
+            const h = (hue + turn(hue, 108) * 0.4 * green) * Math.PI / 180;
             // Only loud colours are pulled in, quiet ones are left alone.
-            const over = Math.max(0, chroma - 0.08);
-            let c = (chroma - over + over / (1 + over / 0.1)) * (1 - 0.2 * green - 0.1 * blue);
+            const over = Math.max(0, chroma - 0.045);
+            let c = (chroma - over + over / (1 + over / 0.12)) * (1 - 0.35 * green - 0.1 * blue);
             // A camera keeps little colour in deep shadows and bright highlights.
             c *= 1 - 0.35 * Math.max(0, 1 - L / 0.35) - 0.4 * Math.max(0, (L - 0.8) / 0.2);
             // No white balance: a game has no wrong lamp, its tints are haze and time of day.

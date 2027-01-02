@@ -39,6 +39,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
 - **Enhancer**: DLSS 5 NR через стороннюю программу [Visual Enhancer](https://github.com/Merserk/dlss5-visual-enhancer) (ставится отдельно, нужна видеокарта NVIDIA).
 - Эффекты и переходы в библиотеке Resolve лежат в папках **DavincheR**.
 
+## 1.12.1
+
+**Realism** is stronger and easier to see: camera contrast, more restrained colours, and the slider now starts at 100. Lower it if a shot needs less.
+
 ## 1.12.0
 
 Color tab, **Realism**: makes game footage (DCS, War Thunder and others) look like camera footage. It reads frames of the clip under the playhead and builds a grade for that shot: highlights roll off softly, blacks are never dead, neon greens turn olive, loud blues and saturated colours calm down. **Preview** shows original and result side by side before anything changes. The grade is a new colour version, so the old one stays, and it is saved in the PowerGrade album "SpeedFX".
