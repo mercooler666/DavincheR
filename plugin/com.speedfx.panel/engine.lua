@@ -603,13 +603,17 @@ function actions.grade()
     resolve:OpenPage("color")
     bmd.wait(1)
     local version = "DavincheR " .. REQ.label .. " " .. os.date("%d.%m %H:%M:%S")
-    local applied, still = 0, false
+    local applied, still, noTape = 0, false, 0
     local ok, err = pcall(function()
         -- The tape effect of a VHS look is a node on the clip; any other grade takes it off.
         local under = item
         local clips = onTrack(REQ.all)
         if REQ.tape then
-            for _, clip in ipairs(clips) do item = clip; setFx("vhs", REQ.tape) end
+            -- One clip that refuses the node must not stop the others.
+            for _, clip in ipairs(clips) do
+                item = clip
+                if not pcall(setFx, "vhs", REQ.tape) then noTape = noTape + 1 end
+            end
         else
             removeFx("vhs", clips)
         end
@@ -646,7 +650,7 @@ function actions.grade()
     if page then resolve:OpenPage(page) end
     timeline:SetCurrentTimecode(playhead)
     if not ok then error(err, 0) end
-    return "Grade applied to " .. applied .. " clip(s)" .. (still and ", PowerGrade saved in album SpeedFX" or
+    return "Grade applied to " .. applied .. " clip(s)" .. (noTape > 0 and (", tape noise failed on " .. noTape) or "") .. (still and ", PowerGrade saved in album SpeedFX" or
         " (PowerGrade still was not grabbed: open the Color page and try again)")
 end
 
